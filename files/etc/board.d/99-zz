@@ -1,0 +1,8 @@
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+ucidef_set_hostname "zzXGP"
+ucidef_set_country "CN"
+
+board_config_flush

@@ -1,0 +1,101 @@
+{
+	"xgp-app": {
+		"description": "XiguaPi manager app: brightness, wifi apply, appfilter, reboot",
+		"read": {
+			"ubus": {
+				"appfilter": [
+					"*"
+				],
+				"maofan": [
+					"*"
+				],
+				"iwinfo": [
+					"*"
+				],
+				"network.device": [
+					"status"
+				],
+				"network.interface": [
+					"dump",
+					"status"
+				],
+				"system": [
+					"info",
+					"board"
+				],
+				"uci": [
+					"get",
+					"changes"
+				],
+				"file": [
+					"read"
+				]
+			},
+			"uci": [
+				"*"
+			],
+			"file": {
+				"/dev/fb0": [
+					"read"
+				],
+				"/etc/nftables.d/xgp-parent.nft": [
+					"read"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/bin/set-xgp-screen-brightness": [
+					"exec"
+				],
+				"/sys/class/leds/blue:backlight/brightness": [
+					"write"
+				],
+				"/sbin/wifi": [
+					"exec"
+				],
+				"/sbin/reboot": [
+					"exec"
+				],
+				"/sbin/poweroff": [
+					"exec"
+				],
+				"/etc/nftables.d/xgp-parent.nft": [
+					"write"
+				],
+				"/sbin/fw4": [
+					"exec"
+				],
+				"/usr/sbin/conntrack": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"appfilter": [
+					"*"
+				],
+				"uci": [
+					"add",
+					"apply",
+					"confirm",
+					"delete",
+					"order",
+					"rename",
+					"set",
+					"commit",
+					"revert"
+				],
+				"system": [
+					"reboot"
+				],
+				"file": [
+					"exec",
+					"write"
+				]
+			},
+			"uci": [
+				"*"
+			]
+		}
+	}
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+import json, os, subprocess, urllib.parse
+qs = urllib.parse.parse_qs(os.environ.get("QUERY_STRING",""))
+node = (qs.get("node") or [""])[0]
+print("Content-Type: application/json\r\n")
+def out(o): print(json.dumps(o))
+# validate node exists or auto
+if node != "autog":
+    r = subprocess.run(["uci","-q","get",f"passwall.{node}.remarks"],capture_output=True,text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        out({"ok":False,"error":"node not found"}); raise SystemExit
+subprocess.run(["uci","set",f"passwall.@global[0].tcp_node={node}"])
+subprocess.run(["uci","set",f"passwall.@global[0].udp_node={node}"])
+subprocess.run(["uci","commit","passwall"])
+subprocess.Popen(["/bin/sh","-c","sleep 1; /etc/init.d/passwall restart >/dev/null 2>&1"])
+out({"ok":True,"node":node,"mode":"auto" if node=="autog" else "manual"})

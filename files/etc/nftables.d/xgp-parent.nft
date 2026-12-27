@@ -1,0 +1,4 @@
+# xgp-parent: managed by 西瓜皮管家, do not edit
+chain xgp_parent_pre {
+    type filter hook prerouting priority -300; policy accept;
+}

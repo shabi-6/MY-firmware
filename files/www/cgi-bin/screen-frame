@@ -1,0 +1,5 @@
+#!/bin/sh
+echo "Content-Type: text/plain"
+echo "Cache-Control: no-store"
+echo ""
+dd if=/dev/fb0 bs=153600 count=1 2>/dev/null | base64

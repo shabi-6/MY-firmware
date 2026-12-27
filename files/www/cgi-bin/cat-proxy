@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+# cat-proxy —— 养猫攻略后端（只读，接 PassWall+sing-box）
+# 当前节点/组内延迟走 sing-box Clash API(127.0.0.1:9090, 仅本地);
+# 组外节点延迟走 PassWall 自带 url_test_node。只输出备注名/协议/延迟。
+import json, os, subprocess, sys, urllib.parse, urllib.request
+
+def uci_get(key):
+    try:
+        return subprocess.check_output(["uci", "-q", "get", key], text=True, timeout=5).strip()
+    except Exception:
+        return ""
+
+def node_list():
+    members = uci_get("passwall.autog.urltest_node").split()
+    secs = {}
+    order = []
+    try:
+        out = subprocess.check_output(["uci", "show", "passwall"], text=True, timeout=5)
+    except Exception:
+        out = ""
+    for line in out.splitlines():
+        # passwall.<sec>.<opt>='<val>'
+        if not line.startswith("passwall."):
+            continue
+        rest = line[len("passwall."):]
+        if "." not in rest or "=" not in rest:
+            continue
+        sec, kv = rest.split(".", 1)
+        opt, val = kv.split("=", 1)
+        val = val.strip()
+        if len(val) >= 2 and val[0] == "'" and val[-1] == "'":
+            val = val[1:-1]
+        if sec not in secs:
+            secs[sec] = {}
+            order.append(sec)
+        if opt in ("remarks", "protocol"):
+            secs[sec][opt] = val
+    nodes = []
+    for sec in order:
+        proto = secs[sec].get("protocol", "")
+        rem = secs[sec].get("remarks", "")
+        if not proto or proto.startswith("_") or not rem:
+            continue
+        nodes.append({"sec": sec, "name": rem, "protocol": proto,
+                      "in_auto": sec in members})
+    return nodes, members
+
+def clash_proxies():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:9090/proxies", timeout=3) as r:
+            return json.load(r).get("proxies", {})
+    except Exception:
+        return {}
+
+def tag_to_sec(tag):
+    # ut-<sec>:<remarks> 形式
+    if tag and tag.startswith("ut-") and ":" in tag:
+        return tag[3:].split(":", 1)[0]
+    return None
+
+def current_sec(proxies):
+    # 沿 GLOBAL -> urltest/selector 的 now 链找实际节点
+    tag = "GLOBAL"
+    seen = set()
+    while tag in proxies and tag not in seen:
+        seen.add(tag)
+        now = proxies[tag].get("now")
+        if not now:
+            break
+        sec = tag_to_sec(now)
+        if sec:
+            return sec
+        tag = now
+    # 兜底: 任一 URLTest 的 now
+    for p in proxies.values():
+        if p.get("type") == "URLTest" and p.get("now"):
+            return tag_to_sec(p["now"])
+    return None
+
+def member_tag(proxies, sec):
+    for tag in proxies:
+        if tag_to_sec(tag) == sec:
+            return tag
+    return None
+
+def history_delay(proxies, sec):
+    tag = member_tag(proxies, sec)
+    if tag:
+        hist = proxies[tag].get("history") or []
+        if hist and hist[-1].get("delay"):
+            return hist[-1]["delay"]
+    return None
+
+def clash_delay(tag):
+    url = ("http://127.0.0.1:9090/proxies/" + urllib.parse.quote(tag, safe="")
+           + "/delay?" + urllib.parse.urlencode(
+               {"url": "https://www.gstatic.com/generate_204", "timeout": 5000}))
+    try:
+        with urllib.request.urlopen(url, timeout=8) as r:
+            return json.load(r).get("delay")
+    except Exception:
+        return None
+
+def passwall_delay(sec):
+    try:
+        out = subprocess.check_output(
+            ["/usr/share/passwall/test.sh", "url_test_node", sec],
+            text=True, timeout=20).strip()
+        code, _, t = out.partition(":")
+        if code in ("200", "204") and t:
+            return int(float(t) * 1000)
+    except Exception:
+        pass
+    return None
+
+def main():
+    qs = urllib.parse.parse_qs(os.environ.get("QUERY_STRING", ""))
+    action = (qs.get("action") or [""])[0]
+    print("Content-Type: application/json")
+    print("Cache-Control: no-store")
+    print()
+
+    if action == "test":
+        lat = None
+        try:
+            out = subprocess.check_output(
+                ["curl", "-s", "-o", "/dev/null", "-w", "%{time_total}",
+                 "--socks5", "127.0.0.1:1070", "--max-time", "5",
+                 "https://www.google.com/generate_204"],
+                text=True, timeout=8).strip()
+            if out and float(out) > 0:
+                lat = int(float(out) * 1000)
+        except Exception:
+            pass
+        print(json.dumps({"latency_ms": lat}))
+        return
+
+    nodes, members = node_list()
+
+    if action == "delay":
+        try:
+            idx = int((qs.get("idx") or ["-1"])[0])
+        except ValueError:
+            idx = -1
+        lat = None
+        if 0 <= idx < len(nodes):
+            sec = nodes[idx]["sec"]
+            proxies = clash_proxies()
+            tag = member_tag(proxies, sec)
+            if tag:
+                lat = clash_delay(tag)
+            if lat is None and not tag:
+                lat = passwall_delay(sec)
+        print(json.dumps({"idx": idx, "latency_ms": lat}))
+        return
+
+    enabled = uci_get("passwall.@global[0].enabled") == "1"
+    singbox = subprocess.call(["pgrep", "-f", "sing-box"],
+                              stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL) == 0
+    tcp_node = uci_get("passwall.@global[0].tcp_node")
+    group_name = uci_get("passwall.%s.remarks" % tcp_node) if tcp_node else ""
+    tcp_mode = uci_get("passwall.@global[0].tcp_proxy_mode")
+    chn = uci_get("passwall.@global[0].chn_list")
+    mode = "选择性出门（国内直连）"
+    if tcp_mode == "global":
+        mode = "全局出门"
+    elif tcp_mode == "disable":
+        mode = "不出门（直连）"
+    elif chn == "proxy":
+        mode = "选择性出门（国内也走代理）"
+
+    proxies = clash_proxies()
+    cur_sec = current_sec(proxies)
+    cur_name = ""
+    out_nodes = []
+    for i, n in enumerate(nodes):
+        is_cur = (n["sec"] == cur_sec)
+        if is_cur:
+            cur_name = n["name"]
+        out_nodes.append({
+            "idx": i, "id": n.get("sec",""), "name": n["name"], "protocol": n["protocol"],
+            "in_auto": n["in_auto"], "is_current": is_cur,
+            "delay_ms": history_delay(proxies, n["sec"]) if n["in_auto"] else None,
+        })
+    if not cur_name and tcp_node and tcp_node not in ("autog",):
+        cur_name = group_name
+
+    def read_int(path):
+        try:
+            return int(open(path).read().strip())
+        except Exception:
+            return None
+
+    print(json.dumps({
+        "proxy_enabled": enabled, "singbox": singbox, "mode": mode,
+        "mode": ("auto" if uci_get("passwall.@global[0].tcp_node")=="autog" else "manual"), "current": group_name, "current_node": cur_name,
+        "eth2_rx_bytes": read_int("/sys/class/net/eth2/statistics/rx_bytes"),
+        "eth2_tx_bytes": read_int("/sys/class/net/eth2/statistics/tx_bytes"),
+        "uptime_sec": int(float(open("/proc/uptime").read().split()[0])),
+        "nodes": out_nodes,
+    }, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()
