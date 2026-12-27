@@ -21,13 +21,14 @@ jobs:
           echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          git clone --depth 1 https://github.com/zzzz0317/zz-packages.git package/zz-packages || true
       - name: Apply config and preset
         run: |
           cp slim.config immortalwrt/.config
           cp -r files immortalwrt/files
           cd immortalwrt && make defconfig
       - name: Download
-        run: cd immortalwrt && make download -j$(nproc)
+        run: cd immortalwrt && (make download -j$(nproc) || make download -j1 V=s)
       - name: Build
         run: cd immortalwrt && make -j$(nproc) || make -j1 V=s
       - name: Upload firmware
