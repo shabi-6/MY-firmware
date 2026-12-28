@@ -1,0 +1,20 @@
+#!/bin/sh
+# Restore executable bits lost when preset files were pushed via the
+# GitHub API (which stores them as 100644). Runs first among
+# uci-defaults (sourced by /etc/init.d/boot, no exec bit needed itself),
+# before zzzz-custom enables/starts zz_screen_control.
+for f in \
+	/bin/install_fan_control.sh \
+	/usr/zz/handle_reset_button/handle_reset_button.sh \
+	/etc/uci-defaults/zzzz-custom \
+	/usr/libexec/rpcd/luci.zzversion \
+	/etc/init.d/zz_screen_control.init \
+	/www/cgi-bin/cat-status \
+	/www/cgi-bin/cat-proxy \
+	/www/cgi-bin/clash-stats \
+	/www/cgi-bin/node-switch \
+	/www/cgi-bin/screen-frame
+do
+	[ -f "$f" ] && chmod 755 "$f"
+done
+exit 0
