@@ -1,6 +1,6 @@
 # MY固件
 
-精简 ImmortalWrt 固件，基于 ImmortalWrt 25.12 分支。
+基于作者 zzzz0317 的 XiGuaPi V3 ImmortalWrt 自动构建配置（https://github.com/zzzz0317/immortalwrt-xgp-auto-build），最小改动：剔除不要的包、加入需要的包与预置，其余与作者基线一致。ImmortalWrt 25.12 分支，GitHub Actions 云编译。
 
 ## 适配硬件
 
@@ -8,21 +8,23 @@
 
 > ⚠️ **警告：硬件不合适的设备切勿强刷，变砖风险自负。** 本固件只为上述硬件编译，其他设备刷入可能无法启动。
 
-## 插件清单
+## 相对作者基线的改动
 
-- PassWall + sing-box（代理分流，含猫咪节点卡片/养猫攻略）
-- AdGuardHome + smartdns + chinadns-ng（DNS 与广告过滤）
-- Lucky、frpc（内网穿透/反向代理）
-- maofan 主题 + 猫咪动画
-- mt5700d（5G 模块管理）
-- Docker、appfilter（家长控制）、ttyd、watchcat
-- 小屏幕显示、zram-swap（防 OOM）
+剔除：qmodem 全套（含 mwan/sms）、OpenClash、bandix、diskman、upnp/miniupnpd、Ruby 全套。
 
-精简砍掉：qmodem 全套、OpenClash、bandix、diskman、upnp、Ruby、vim 及无关驱动。
+加入：
+
+- AdGuardHome + luci-app-adguardhome
+- smartdns + luci-app-smartdns（中文）+ PassWall SmartDNS 选项
+- 猫咪动画 JS 与 App CGI 预置（cat-status / cat-proxy / clash-stats / node-switch / screen-frame）、xgp-app ACL、家长控制 nft 空链
+- `/etc/my-firmware` 内置本仓库地址
+
+保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认 WiFi 与默认密码（作者公开默认值，首启后请立即改密）、系统分区 1GB。
+
+未内置：个人配置、节点、密码、Lucky/frpc/mt5700d 二进制与 maofan 主题——保留配置刷机时由旧 overlay 带回；不保留配置时需自行安装。
 
 ## 说明
 
-- 系统分区 1GB，保留配置 sysupgrade 安全刷机
-- WiFi 默认开启
-- 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Actions Artifacts
+- 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Actions Artifacts（sysupgrade img.gz + manifest）
+- 刷机后 5G 模块需断电一次（作者已知问题）
 - 仓库：https://github.com/shabi-6/MY-firmware
