@@ -30,3 +30,9 @@
 - 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Actions Artifacts（sysupgrade img.gz + manifest）
 - 刷机后 5G 模块需断电一次（作者已知问题）
 - 仓库：https://github.com/shabi-6/MY-firmware
+
+## 2026-12-28 刷机后修复
+
+- 预置 `/etc/sysupgrade.conf` 保留清单（含 maofan/mt5700d/lucky/watchcat 页面目录与中文包），保留配置刷机不再丢页面 404
+- 保留配置刷机时不覆盖用户 root 密码与 LuCI 主题（全新刷机默认密码/主题不变）
+- mt5700 rpcd 插件换成与预置 mt5700d 二进制匹配的版本（8765 RPC）

@@ -1,0 +1,5 @@
+#!/bin/sh
+# 保留配置刷机时，保存现有主题，避免 30_luci-theme-glass 无条件覆盖
+theme=$(uci -q get luci.main.mediaurlbase)
+[ -n "$theme" ] && echo "$theme" > /tmp/.saved-mediaurlbase
+exit 0
