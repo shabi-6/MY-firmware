@@ -13,7 +13,11 @@ for f in \
 	/www/cgi-bin/cat-proxy \
 	/www/cgi-bin/clash-stats \
 	/www/cgi-bin/node-switch \
-	/www/cgi-bin/screen-frame
+	/www/cgi-bin/screen-frame \
+	/etc/init.d/lucky \
+	/etc/init.d/mt5700d \
+	/etc/hotplug.d/iface/99-mt5700d \
+	/etc/hotplug.d/usb/99-mt5700d
 do
 	[ -f "$f" ] && chmod 755 "$f"
 done

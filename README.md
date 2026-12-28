@@ -16,12 +16,14 @@
 
 - AdGuardHome + luci-app-adguardhome
 - smartdns + luci-app-smartdns（中文）+ PassWall SmartDNS 选项
+- Lucky（与现用版本一致的二进制预置，首启自动安装并启用；个人 lkcf 配置不内置，保留配置刷机带回）
+- mt5700d（与现用版本一致的二进制预置 + init/hotplug/rpcd 接口，首启自动安装并启用；qmodem 已剔除，串口无争抢）
 - 猫咪动画 JS 与 App CGI 预置（cat-status / cat-proxy / clash-stats / node-switch / screen-frame）、xgp-app ACL、家长控制 nft 空链
 - `/etc/my-firmware` 内置本仓库地址
 
 保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认 WiFi 与默认密码（作者公开默认值，首启后请立即改密）、系统分区 1GB。
 
-未内置：个人配置、节点、密码、Lucky/frpc/mt5700d 二进制与 maofan 主题——保留配置刷机时由旧 overlay 带回；不保留配置时需自行安装。
+未内置：个人配置、节点、密码、frpc 二进制与 maofan 主题——保留配置刷机时由旧 overlay 带回；不保留配置时需自行安装。
 
 ## 说明
 

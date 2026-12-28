@@ -1,0 +1,45 @@
+#!/bin/sh
+# Install baked-in Lucky / mt5700d binaries on first boot.
+# Binaries ship in the firmware image as base64+gzip under
+# /usr/share/my-firmware/ (the GitHub push path is text-only, so the
+# raw ELF cannot be committed). Decoded copies land in the overlay;
+# a factory reset re-runs this script and restores them.
+# Personal config is NOT baked in: Lucky *.lkcf and /etc/config/mt5700d
+# come from the preserved overlay on a keep-config sysupgrade.
+
+install_bin() {
+	name="$1" src="$2" dst="$3" want="$4"
+	if [ -x "$dst" ]; then
+		have=$(sha256sum "$dst" 2>/dev/null | awk '{print $1}')
+		[ "$have" = "$want" ] && return 0
+	fi
+	tmp="/tmp/.${name}.new"
+	if base64 -d "$src" 2>/dev/null | gzip -d > "$tmp" 2>/dev/null; then
+		have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
+		if [ "$have" = "$want" ]; then
+			chmod 755 "$tmp"
+			mv "$tmp" "$dst"
+			logger -t my-firmware "installed $name to $dst"
+			return 0
+		fi
+	fi
+	rm -f "$tmp"
+	logger -t my-firmware "FAILED to install $name from $src"
+	return 1
+}
+
+install_bin lucky /usr/share/my-firmware/lucky.gz.b64 /usr/bin/lucky \
+	1f274cad8161ef474c1cc157beb74c04f8982465c863c6e7c29c034db1077681
+install_bin mt5700d /usr/share/my-firmware/mt5700d.gz.b64 /usr/bin/mt5700d \
+	e6c8d3d72a078f66ae075c8c83bcd970a53e971adfd95cfb19ef5c6a18bf9e1b
+
+chmod 755 /etc/init.d/lucky /etc/init.d/mt5700d \
+	/etc/hotplug.d/iface/99-mt5700d /etc/hotplug.d/usb/99-mt5700d 2>/dev/null
+
+# Enable at boot (creates /etc/rc.d/S99lucky and S99mt5700d).
+# qmodem is removed from this firmware, so mt5700d exclusively owns
+# the modem AT serial port; no serial contention.
+[ -x /usr/bin/lucky ] && /etc/init.d/lucky enable 2>/dev/null
+[ -x /usr/bin/mt5700d ] && /etc/init.d/mt5700d enable 2>/dev/null
+
+exit 0
