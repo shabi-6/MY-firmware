@@ -26,9 +26,13 @@ jobs:
       - name: Clone zz-packages (screen/theme)
         run: |
           umask 022
-          git clone --depth 1 https://github.com/zzzz0317/zz-packages.git immortalwrt/package/zz-packages
-          cd immortalwrt/package/zz-packages
-          git submodule update --init --depth 1 kmod-fb-tft-gc9307 xgp-v3-screen theme/luci-theme-aurora theme/luci-app-aurora-config theme/luci-theme-glass || git submodule update --init --depth 1
+          git clone --depth 1 https://github.com/zzzz0317/immortalwrt-xgp-auto-build.git author-repo
+          cd author-repo
+          git submodule update --init --depth 1 zz-packages/kmod-fb-tft-gc9307 zz-packages/xgp-v3-screen zz-packages/theme/luci-theme-aurora zz-packages/theme/luci-app-aurora-config zz-packages/theme/luci-theme-glass
+          cd ..
+          cp -r author-repo/zz-packages immortalwrt/package/zz-packages
+          rm -rf immortalwrt/package/zz-packages/others/luci-app-bandix immortalwrt/package/zz-packages/others/openwrt-bandix
+          ls immortalwrt/package/zz-packages
       - name: Apply config and preset
         run: |
           umask 022
