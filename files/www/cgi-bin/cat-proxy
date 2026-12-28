@@ -123,13 +123,15 @@ def main():
     if action == "test":
         lat = None
         try:
+            # 只认 204 实测值；超时/失败保持 None，不能把 max-time 上限当延迟
             out = subprocess.check_output(
-                ["curl", "-s", "-o", "/dev/null", "-w", "%{time_total}",
-                 "--socks5", "127.0.0.1:1070", "--max-time", "5",
+                ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{time_total}",
+                 "--socks5-hostname", "127.0.0.1:1070", "--max-time", "8",
                  "https://www.google.com/generate_204"],
-                text=True, timeout=8).strip()
-            if out and float(out) > 0:
-                lat = int(float(out) * 1000)
+                text=True, timeout=11).strip()
+            code, _, t = out.partition(" ")
+            if code == "204" and t:
+                lat = int(float(t) * 1000)
         except Exception:
             pass
         print(json.dumps({"latency_ms": lat}))

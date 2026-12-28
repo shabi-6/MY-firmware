@@ -15,9 +15,10 @@ rx_bytes=null; tx_bytes=null
 [ -r /sys/class/net/eth2/statistics/tx_bytes ] && tx_bytes=$(cat /sys/class/net/eth2/statistics/tx_bytes)
 lat="null"
 if [ "$sb" = "true" ]; then
-  curl -s -o /dev/null --socks5 127.0.0.1:1070 --max-time 4 https://www.google.com/generate_204 2>/dev/null
-  t=$(curl -s -o /dev/null -w "%{time_total}" --socks5 127.0.0.1:1070 --max-time 4 https://www.google.com/generate_204 2>/dev/null)
-  [ -n "$t" ] && lat=$(awk -v t="$t" 'BEGIN{printf "%d", t*1000}')
+  # 单次实测；超时/失败保持 null，不能把 max-time 上限当延迟显示（曾误显 4000ms）
+  r=$(curl -s -o /dev/null -w "%{http_code} %{time_total}" --socks5-hostname 127.0.0.1:1070 --max-time 8 https://www.google.com/generate_204 2>/dev/null)
+  code=${r%% *}; t=${r##* }
+  [ "$code" = "204" ] && lat=$(awk -v t="$t" 'BEGIN{printf "%d", t*1000}')
 fi
 up=$(cut -d' ' -f1 /proc/uptime | cut -d. -f1)
 printf '{"proxy_enabled":%s,"singbox":%s,"node":"%s","latency_ms":%s,"eth2_rx_bytes":%s,"eth2_tx_bytes":%s,"uptime_sec":%s}\n' \

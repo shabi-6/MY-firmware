@@ -36,3 +36,11 @@
 - 预置 `/etc/sysupgrade.conf` 保留清单（含 maofan/mt5700d/lucky/watchcat 页面目录与中文包），保留配置刷机不再丢页面 404
 - 保留配置刷机时不覆盖用户 root 密码与 LuCI 主题（全新刷机默认密码/主题不变）
 - mt5700 rpcd 插件换成与预置 mt5700d 二进制匹配的版本（8765 RPC）
+
+## 每月自动构建（2026-12-29 起）
+
+- 每月 1 日自动构建（也可手动触发），不自动刷机、不删旧 Release。
+- 固定上一版已验证基线（`baseline.env`，build-261229-001838），只同步白名单安全/必要包：uhttpd、openssl、dropbear、dnsmasq、hostapd、curl、sing-box、chinadns-ng、smartdns、AdGuardHome、PassWall 及对应 LuCI 界面；其余不追上游最新。
+- 白名单无更新时当月跳过构建。Release 附包清单与基线的 diff（`manifest-diff.txt`）和白名单同步记录。
+- 基线升级须人工核对后修改 `baseline.env` 与 `baseline-manifest.txt`。
+- 同步修复：keep 清单补 `/root/.wecom_key`（推送密钥保留配置刷机不丢）；猫咪延迟只认 204 实测值，超时显示空，不再误显 4000ms。
