@@ -21,7 +21,7 @@
 - 猫咪动画 JS 与 App CGI 预置（cat-status / cat-proxy / clash-stats / node-switch / screen-frame）、xgp-app ACL、家长控制 nft 空链
 - `/etc/my-firmware` 内置本仓库地址
 
-保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认 WiFi 与默认密码（作者公开默认值，首启后请立即改密）、系统分区 1GB。
+保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（首启后请立即改密）、系统分区 1GB。
 
 未内置：个人配置、节点、密码、frpc 二进制与 maofan 主题——保留配置刷机时由旧 overlay 带回；不保留配置时需自行安装。
 
@@ -44,3 +44,10 @@
 - 白名单无更新时当月跳过构建。Release 附包清单与基线的 diff（`manifest-diff.txt`）和白名单同步记录。
 - 基线升级须人工核对后修改 `baseline.env` 与 `baseline-manifest.txt`。
 - 同步修复：keep 清单补 `/root/.wecom_key`（推送密钥保留配置刷机不丢）；猫咪延迟只认 204 实测值，超时显示空，不再误显 4000ms。
+
+## 2026-12-29 必须改项
+
+- 清首启 qmodem/bandix 残留，Modem 工具栏改指 mt5700d 页面
+- 默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（非作者公开值，首启后请立即改密）
+- 固件信息改 MY固件 / MY-261229
+- PassWall Clash API 127.0.0.1:9090 补丁首启自动打（幂等）

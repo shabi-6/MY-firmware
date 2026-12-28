@@ -2,9 +2,9 @@
 
 board_config_update
 
-ucidef_set_hostname "zzXGP"
-ucidef_set_root_password_plain "xgpxgpxgp"
+ucidef_set_hostname "MY-XGP"
+ucidef_set_root_password_plain "myxgpxgp"
 ucidef_set_country "CN"
-ucidef_set_wireless "all" "zzXGP" "psk2+ccmp" "xgpxgpxgp"
+ucidef_set_wireless "all" "MY-XGP" "psk2+ccmp" "myxgpxgp"
 
 board_config_flush
