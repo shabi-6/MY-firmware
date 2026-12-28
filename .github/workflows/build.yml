@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 3 1 * *'
 permissions:
   contents: write
 jobs:
@@ -29,68 +31,10 @@ jobs:
           umask 022
           sudo apt-get update -y
           sudo apt-get install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-      - name: Clone ImmortalWrt and feeds
-        run: |
-          umask 022
-          git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
-          cd immortalwrt
-          cat feeds.conf.default > feeds.conf
-          echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-      - name: Clone zz-packages (screen/theme)
-        run: |
-          umask 022
-          git clone --depth 1 https://github.com/zzzz0317/immortalwrt-xgp-auto-build.git author-repo
-          cd author-repo
-          git submodule update --init --depth 1 zz-packages/kmod-fb-tft-gc9307 zz-packages/xgp-v3-screen zz-packages/theme/luci-theme-aurora zz-packages/theme/luci-app-aurora-config zz-packages/theme/luci-theme-glass
-          cd ..
-          cp -r author-repo/zz-packages immortalwrt/package/zz-packages
-          rm -rf immortalwrt/package/zz-packages/others/luci-app-bandix immortalwrt/package/zz-packages/others/openwrt-bandix
-          ls immortalwrt/package/zz-packages
-      - name: Apply config and preset
-        run: |
-          umask 022
-          cp xgp.config immortalwrt/.config
-          cp -r files immortalwrt/files
-          mkdir -p immortalwrt/files/usr/zz/handle_reset_button immortalwrt/files/www/luci-static/argon/background
-          for f in info.raw reboot.raw reset.raw; do curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/main/files/usr/zz/handle_reset_button/$f" -o "immortalwrt/files/usr/zz/handle_reset_button/$f"; done
-          curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/main/files/www/luci-static/argon/background/wallhaven-16830.png" -o immortalwrt/files/www/luci-static/argon/background/wallhaven-16830.png
-          mkdir -p immortalwrt/files/lib/wifi
-          cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
-          sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
-          cp 999-add-TD-TECH-option-id.patch immortalwrt/target/linux/rockchip/patches-6.12/999-add-TD-TECH-option-id.patch
-          cd immortalwrt && make defconfig
-      - name: Verify config (fail loud if critical packages dropped)
-        run: |
-          cd immortalwrt
-          grep -Fxq "CONFIG_TARGET_rockchip_armv8_DEVICE_nlnet_xiguapi-v3=y" .config
-          for p in kmod-fb-tft-gc9307 xgp-v3-screen luci-app-xgp-v3-screen-brightness adguardhome luci-app-adguardhome smartdns luci-app-smartdns luci-app-passwall sing-box chinadns-ng; do
-            grep -Fxq "CONFIG_PACKAGE_${p}=y" .config || { echo "MISSING critical package: $p"; exit 1; }
-          done
-          for p in qmodem luci-app-qmodem luci-app-openclash luci-app-bandix bandix luci-app-diskman luci-app-upnp miniupnpd-nftables ruby libruby; do
-            if grep -Fxq "CONFIG_PACKAGE_${p}=y" .config; then echo "REMOVED package came back: $p"; exit 1; fi
-          done
-          echo "config verify OK"
-      - name: Download
-        run: |
-          umask 022
-          cd immortalwrt && (make download -j$(nproc) || make download -j1 V=s || true)
-      - name: Build
-        run: |
-          umask 022
-          cd immortalwrt && make -j$(nproc) || make -j1 V=s
-      - name: Upload firmware
-        uses: actions/upload-artifact@v4
-        with:
-          name: MY-firmware
-          path: |
-            immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz
-            immortalwrt/bin/targets/rockchip/armv8/*.manifest
-          retention-days: 30
-      - name: Publish release
+      - name: Build (pinned baseline, allowlist updates only)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="build-$(date +%y%m%d-%H%M%S)"
-          gh release create "$tag" immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz immortalwrt/bin/targets/rockchip/armv8/*.manifest --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。"
+          umask 022
+          chmod +x build.sh
+          ./build.sh
