@@ -23,9 +23,9 @@ function index()
 end
 
 function action_zz_github()
-    luci.http.redirect("https://github.com/zzzz0317/immortalwrt-xgp-auto-build/")
+    luci.http.redirect("https://github.com/shabi-6/MY-firmware")
 end
 
 function action_zz_bilibili()
-    luci.http.redirect("https://www.bilibili.com/video/BV1dU31ziEQf/")
+    luci.http.redirect("https://github.com/shabi-6/MY-firmware")
 end
