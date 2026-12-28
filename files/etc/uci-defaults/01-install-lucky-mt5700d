@@ -14,7 +14,7 @@ install_bin() {
 		[ "$have" = "$want" ] && return 0
 	fi
 	tmp="/tmp/.${name}.new"
-	if base64 -d "$src" 2>/dev/null | gzip -d > "$tmp" 2>/dev/null; then
+	if cat $src 2>/dev/null | base64 -d 2>/dev/null | gzip -d > "$tmp" 2>/dev/null; then
 		have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
 		if [ "$have" = "$want" ]; then
 			chmod 755 "$tmp"
@@ -28,7 +28,7 @@ install_bin() {
 	return 1
 }
 
-install_bin lucky /usr/share/my-firmware/lucky.gz.b64 /usr/bin/lucky \
+install_bin lucky '/usr/share/my-firmware/lucky.gz.b64.*' /usr/bin/lucky \
 	1f274cad8161ef474c1cc157beb74c04f8982465c863c6e7c29c034db1077681
 install_bin mt5700d /usr/share/my-firmware/mt5700d.gz.b64 /usr/bin/mt5700d \
 	e6c8d3d72a078f66ae075c8c83bcd970a53e971adfd95cfb19ef5c6a18bf9e1b
