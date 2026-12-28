@@ -51,37 +51,9 @@ uci set system.@system[0].ttylogin=1
 # /etc/init.d/zz_xgp_screen enable
 # /etc/init.d/zz_xgp_screen start
 
-uci delete mwan3.@rule[-1]
-uci delete mwan3.@rule[-1]
-uci delete mwan3.@rule[-1]
-uci delete mwan3.@rule[-1]
-uci delete mwan3.@rule[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@policy[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@member[-1]
-uci delete mwan3.@interface[-1]
-uci delete mwan3.@interface[-1]
-uci delete mwan3.@interface[-1]
-uci delete mwan3.@interface[-1]
-uci delete mwan3.@interface[-1]
+for t in rule policy member interface; do
+  while uci -q delete "mwan3.@$t[-1]"; do :; done
+done
 uci commit mwan3
 
 
@@ -114,7 +86,7 @@ fi
 if [ -n "$STOR_DEV_TO_MOUNT" ]; then
     echo "mount persistent dev $STOR_DEV_TO_MOUNT to $STOR_MOUNT_POINT" >> /tmp/zz-init.log
     mount "$STOR_DEV_TO_MOUNT" "$STOR_MOUNT_POINT"
-    echo "$STOR_DEV_TO_MOUNT $STOR_MOUNT_POINT auto defaults 0 2" >> /etc/fstab
+    grep -q "^$STOR_DEV_TO_MOUNT $STOR_MOUNT_POINT " /etc/fstab || echo "$STOR_DEV_TO_MOUNT $STOR_MOUNT_POINT auto defaults 0 2" >> /etc/fstab
     uci set dockerd.globals.data_root="$STOR_MOUNT_POINT/docker/"
     uci commit dockerd
     sleep 2
@@ -126,10 +98,10 @@ fi
 uci -q set zz_config.@status[0].first_boot=0
 uci commit zz_config
 
-echo "# Uncomment to enable xiguapi v3 screen brightness control cron jobs" >> /etc/crontabs/root
+grep -q "set-xgp-screen-brightness" /etc/crontabs/root || { echo "# Uncomment to enable xiguapi v3 screen brightness control cron jobs" >> /etc/crontabs/root
 echo "# minute hour day month weekday /bin/set-xgp-screen-brightness brightness_value(0-255)" >> /etc/crontabs/root
 echo "#0 0 * * * /bin/set-xgp-screen-brightness 128" >> /etc/crontabs/root
-echo "#0 8 * * * /bin/set-xgp-screen-brightness 255" >> /etc/crontabs/root
+echo "#0 8 * * * /bin/set-xgp-screen-brightness 255" >> /etc/crontabs/root; }
 
 fi
 

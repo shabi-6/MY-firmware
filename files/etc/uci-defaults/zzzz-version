@@ -1,4 +1,6 @@
 #!/bin/sh
+# 构建时 build.sh 按日期重写本文件；此处为兜底，幂等不重复插入
+sed -i "/^ZZ_DISTRIB_/d" /etc/openwrt_release
 sed -i "1i ZZ_DISTRIB_NAME='MY固件 for XGPv3'" /etc/openwrt_release
-sed -i "2i ZZ_DISTRIB_VERSION='MY-261229'" /etc/openwrt_release
+sed -i "2i ZZ_DISTRIB_VERSION='MY-$(date +%y%m%d)'" /etc/openwrt_release
 /bin/sync

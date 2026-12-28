@@ -6,7 +6,7 @@
 
 **仅适配 NLnet XiGuaPi V3（RK3568）**，含 MT7916 WiFi、MT5700M-CN 5G 模块、小屏幕、风扇与三实体按键。
 
-> ⚠️ **警告：硬件不合适的设备切勿强刷，变砖风险自负。** 本固件只为上述硬件编译，其他设备刷入可能无法启动。
+> **警告：硬件不合适的设备切勿强刷，变砖风险自负。** 本固件只为上述硬件编译，其他设备刷入可能无法启动。
 
 ## 相对作者基线的改动
 
@@ -41,7 +41,7 @@
 
 - 每月 1 日自动构建（也可手动触发），不自动刷机、不删旧 Release。
 - 固定上一版已验证基线（`baseline.env`，build-261229-001838），只同步白名单安全/必要包：uhttpd、openssl、dropbear、dnsmasq、hostapd、curl、sing-box、chinadns-ng、smartdns、AdGuardHome、PassWall 及对应 LuCI 界面；其余不追上游最新。
-- 白名单无更新时当月跳过构建。Release 附包清单与基线的 diff（`manifest-diff.txt`）和白名单同步记录。
+- 白名单无更新时当月跳过构建。Release 附包清单与基线的 diff（`manifest-diff.txt`）、白名单同步记录和 `sha256sums.txt` 校验文件。
 - 基线升级须人工核对后修改 `baseline.env` 与 `baseline-manifest.txt`。
 - 同步修复：keep 清单补 `/root/.wecom_key`（推送密钥保留配置刷机不丢）；猫咪延迟只认 204 实测值，超时显示空，不再误显 4000ms。
 
@@ -49,5 +49,5 @@
 
 - 清首启 qmodem/bandix 残留，Modem 工具栏改指 mt5700d 页面
 - 默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（非作者公开值，首启后请立即改密）
-- 固件信息改 MY固件 / MY-261229
+- 固件信息改 MY固件，版本号按构建日期生成（MY-YYMMDD）
 - PassWall Clash API 127.0.0.1:9090 补丁首启自动打（幂等）

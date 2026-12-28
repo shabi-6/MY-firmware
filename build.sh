@@ -94,6 +94,15 @@ cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc \
    immortalwrt/files/lib/wifi/mac80211.uc
 sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G" ];/' \
   immortalwrt/files/lib/wifi/mac80211.uc
+# 版本号按构建日期生成（不再写死）
+cat > immortalwrt/files/etc/uci-defaults/zzzz-version <<EOF2
+#!/bin/sh
+sed -i "/^ZZ_DISTRIB_/d" /etc/openwrt_release
+sed -i "1i ZZ_DISTRIB_NAME='MY固件 for XGPv3'" /etc/openwrt_release
+sed -i "2i ZZ_DISTRIB_VERSION='MY-$(date +%y%m%d)'" /etc/openwrt_release
+/bin/sync
+EOF2
+chmod +x immortalwrt/files/etc/uci-defaults/zzzz-version
 cp 999-add-TD-TECH-option-id.patch \
    immortalwrt/target/linux/rockchip/patches-6.12/999-add-TD-TECH-option-id.patch
 (cd immortalwrt && make defconfig)
@@ -118,6 +127,11 @@ grep -q -- "--max-time 8" files/www/cgi-bin/cat-proxy
 if grep -q -- "--max-time 4" files/www/cgi-bin/cat-status files/www/cgi-bin/cat-proxy; then
   echo "cat latency old logic came back"; exit 1
 fi
+# 9090 补丁目标格式校验：上游改格式则构建失败，不静默失效
+PW_LUA=$(find feeds/luci/applications/luci-app-passwall -name 'util_sing-box.lua' | head -1)
+[ -n "$PW_LUA" ] || { echo "passwall util_sing-box.lua not found"; exit 1; }
+grep -q 'experimental = experimental,' "$PW_LUA" || grep -q '127.0.0.1:9090' "$PW_LUA" || { echo "9090 patch pattern gone in $PW_LUA"; exit 1; }
+grep -q 'bands_order = \[ "2G", "5G", "6G" \]' files/lib/wifi/mac80211.uc || { echo "mac80211 bands_order patch failed"; exit 1; }
 echo "config verify OK"
 
 # --- 下载与编译 ---
@@ -130,6 +144,8 @@ IMG=$(ls immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz)
 MANIFEST=$(ls immortalwrt/bin/targets/rockchip/armv8/*.manifest)
 diff baseline-manifest.txt "$MANIFEST" > manifest-diff.txt || true
 tag="build-$(date +%y%m%d-%H%M%S)"
+( cd "$(dirname "$IMG")" && sha256sum "$(basename "$IMG")" "$(basename "$MANIFEST")" ) > sha256sums.txt
+cat sha256sums.txt
 {
   echo "MY固件每月构建（固定基线 build-261229-001838，只同步白名单安全/必要包）。"
   echo "仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。"
@@ -140,6 +156,6 @@ tag="build-$(date +%y%m%d-%H%M%S)"
   echo ""
   echo "包清单变化见 manifest-diff.txt。"
 } > release-notes.txt
-gh release create "$tag" "$IMG" "$MANIFEST" manifest-diff.txt allowlist-changes.txt \
+gh release create "$tag" "$IMG" "$MANIFEST" manifest-diff.txt allowlist-changes.txt sha256sums.txt \
   --title "MY固件 $tag" --notes-file release-notes.txt
 echo "released $tag"
