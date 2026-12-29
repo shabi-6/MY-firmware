@@ -28,7 +28,7 @@ sync_allowlist() {
 }
 
 # --- 固定基线克隆 ImmortalWrt ---
-git clone --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
+git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
 git -C immortalwrt checkout --quiet "$IMMORTALWRT_COMMIT"
 
 # 核心白名单（安全相关）
@@ -40,14 +40,8 @@ sync_allowlist immortalwrt openwrt-25.12 \
   package/network/services/hostapd
 
 # --- feeds 固定基线 ---
-cat > immortalwrt/feeds.conf <<EOF
-src-git packages https://github.com/immortalwrt/packages.git;openwrt-25.12^$FEED_PACKAGES_COMMIT
-src-git luci https://github.com/immortalwrt/luci.git;openwrt-25.12^$FEED_LUCI_COMMIT
-src-git routing https://github.com/openwrt/routing.git;openwrt-25.12^$FEED_ROUTING_COMMIT
-src-git telephony https://github.com/openwrt/telephony.git;openwrt-25.12^$FEED_TELEPHONY_COMMIT
-src-git video https://github.com/openwrt/video.git;openwrt-25.12^$FEED_VIDEO_COMMIT
-src-git istore https://github.com/linkease/istore;main^$ISTORE_COMMIT
-EOF
+cat immortalwrt/feeds.conf.default > immortalwrt/feeds.conf
+echo "src-git istore https://github.com/linkease/istore;main" >> immortalwrt/feeds.conf
 (cd immortalwrt && ./scripts/feeds update -a && ./scripts/feeds install -a)
 
 # feeds 白名单（代理/DNS/安全相关，其余不追新）
