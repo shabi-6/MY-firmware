@@ -1,0 +1,12 @@
+#!/bin/sh
+# sysupgrade keep-list contains /etc/rc.d/S* symlinks, but restore does not
+# reliably bring back symlinks for services not enabled by the firmware
+# preset (2026-12-29 flash: maofan-collector/gw_panel/watchcat/frpc2/
+# dns2tun/monitor_loop lost autostart; gw_panel loss broke external 30002).
+# Re-enable kept services whose init script exists after restore.
+for s in maofan-collector gw_panel watchcat frpc2 dns2tun monitor_loop \
+         fanctl tunnel_pushd authproxy reader_proxy bootdnslog dns_guard \
+         screen_data_loop tunnel_guard; do
+	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
+done
+exit 0
