@@ -17,8 +17,8 @@ function index()
     page.order = 10
     
     page = node("admin", "about", "support")
-    page.title = _("👍 一键三连")
-    page.target = call("action_zz_bilibili")
+    page.title = _("📱 APP下载")
+    page.target = call("action_app_download")
     page.order = 20
 end
 
@@ -26,6 +26,6 @@ function action_zz_github()
     luci.http.redirect("https://github.com/shabi-6/MY-firmware")
 end
 
-function action_zz_bilibili()
-    luci.http.redirect("https://github.com/shabi-6/MY-firmware")
+function action_app_download()
+    luci.http.redirect("https://github.com/shabi-6/MY-firmware/releases/tag/app-v3.3")
 end
