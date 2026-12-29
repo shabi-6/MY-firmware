@@ -7,16 +7,28 @@ FEED_PACKAGES=d9d90fbce5d96da98e82d631cdc9601fca70882b
 FEED_LUCI=5dac2a419ba34bf1c300a7aa54e0afc09489515d
 FEED_ROUTING=373928afa46e63cbe273d037397b7ba52a47fb23
 FEED_TELEPHONY=c58ec5a6703966dcccb53d0919698c8aba3a9ef5
+FEED_VIDEO=7a151c415af6b67f6715af2fdd2ef00179eaf1fb
+# 配套App当前Release tag，App发新版只改这里（README下载段同步改）
+APP_TAG=app-v3.3
 FEED_ISTORE=326d21c5a9246f7828db4314349fb2483faf10b0
 set -Eeux
 trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
 umask 022
 cd "$(dirname "$0")"
 
+# 每月定时：本提交已发布过固件则跳过，避免重复发布相同固件（手动/push触发不跳过）
+if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] && [ -n "${GITHUB_SHA:-}" ]; then
+  latest=$(gh release list --limit 30 --json tagName -q '.[].tagName' 2>/dev/null | grep '^build-' | head -1 || true)
+  if [ -n "$latest" ] && gh release view "$latest" --json body -q .body 2>/dev/null | grep -q "$GITHUB_SHA"; then
+    echo "本提交 $GITHUB_SHA 已发布于 $latest，每月构建跳过"
+    exit 0
+  fi
+fi
+
 git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
 cd immortalwrt
 git checkout "$IMM_COMMIT"
-sed -E "s#^(src-git packages [^;^]+)(;.*)?\$#\1^$FEED_PACKAGES#; s#^(src-git luci [^;^]+)(;.*)?\$#\1^$FEED_LUCI#; s#^(src-git routing [^;^]+)(;.*)?\$#\1^$FEED_ROUTING#; s#^(src-git telephony [^;^]+)(;.*)?\$#\1^$FEED_TELEPHONY#" feeds.conf.default > feeds.conf
+sed -E "s#^(src-git packages [^;^]+)(;.*)?\$#\1^$FEED_PACKAGES#; s#^(src-git luci [^;^]+)(;.*)?\$#\1^$FEED_LUCI#; s#^(src-git routing [^;^]+)(;.*)?\$#\1^$FEED_ROUTING#; s#^(src-git telephony [^;^]+)(;.*)?\$#\1^$FEED_TELEPHONY#; s#^(src-git video [^;^]+)(;.*)?\$#\1^$FEED_VIDEO#" feeds.conf.default > feeds.conf
 echo "src-git istore https://github.com/linkease/istore^$FEED_ISTORE" >> feeds.conf
 cat feeds.conf
 ./scripts/feeds update -a
@@ -69,4 +81,4 @@ IMG=$(ls immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz)
 MANIFEST=$(ls immortalwrt/bin/targets/rockchip/armv8/*.manifest)
 (cd "$(dirname "$IMG")" && sha256sum "$(basename "$IMG")" "$(basename "$MANIFEST")" > "$OLDPWD/sha256sums.txt") || sha256sum "$IMG" "$MANIFEST" > sha256sums.txt
 tag="build-$(date +%y%m%d-%H%M%S)"
-gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 app-v3.3 Release。"
+gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 $APP_TAG Release。构建提交 ${GITHUB_SHA:-unknown}。"

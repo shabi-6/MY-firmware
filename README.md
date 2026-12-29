@@ -28,7 +28,7 @@
 ## 说明
 
 - 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Releases（sysupgrade img.gz + manifest + sha256sums.txt）
-- 刷机后 5G 模块需断电一次（作者已知问题）
+- 刷机后 5G 模块无需断电（2026-12-28 实机验证自动拨号）
 - 仓库：https://github.com/shabi-6/MY-firmware
 
 ## 2026-12-28 刷机后修复
@@ -39,15 +39,10 @@
 
 ## 上游固定与每月构建（2026-12-29 起）
 
-- 作者上游固定到 zzzz0317/immortalwrt-xgp-auto-build commit `127c70512101b870ea481850cb6357311a65f8ac`（build.sh 的 AUTHOR_COMMIT，含 zz-packages 与首启图片/按键文件），不随作者发布自动漂移；其余为昨晚已验证旧流程。
-- 每月构建前先看作者新版变更，核对与本固件预置（猫/App CGI/修复）无冲突再决定跟进：跟进时只改 AUTHOR_COMMIT 并构建校验，关键包校验失败不发布、旧 Release 保留。
-
-## 每月自动构建（2026-12-29 起）
-
-- 每月 1 日自动构建（也可手动触发），不自动刷机、不删旧 Release。
-- 固定上一版已验证基线（`baseline.env`，build-261229-001838），只同步白名单安全/必要包：uhttpd、openssl、dropbear、dnsmasq、hostapd、curl、sing-box、chinadns-ng、smartdns、AdGuardHome、PassWall 及对应 LuCI 界面；其余不追上游最新。
-- 白名单无更新时当月跳过构建。Release 附包清单与基线的 diff（`manifest-diff.txt`）、白名单同步记录和 `sha256sums.txt` 校验文件。
-- 基线升级须人工核对后修改 `baseline.env` 与 `baseline-manifest.txt`。
+- 三层上游全钉死在 `build.sh` 头部一组 commit：作者仓库（AUTHOR_COMMIT）、ImmortalWrt 本体（IMM_COMMIT）、feeds（packages/luci/routing/telephony/video/istore），不随上游发布自动漂移；其余为已验证旧流程，只加修复预置与关键包校验。
+- 每月 1 日 11:17（北京时间）自动构建，也可手动触发；不自动刷机、不删旧 Release。每月定时若本提交已发布过固件则自动跳过，不重复发布相同固件。
+- 跟进上游新版：先看作者/上游变更，核对与本固件预置（猫/App CGI/修复）无冲突，再把 `build.sh` 头部整组 commit 一起更新并构建校验；关键包校验失败不发布、旧 Release 保留。
+- Release 附 manifest 包清单与 `sha256sums.txt` 校验文件，简介含构建提交号。
 - 同步修复：keep 清单补 `/root/.wecom_key`（推送密钥保留配置刷机不丢）；猫咪延迟只认 204 实测值，超时显示空，不再误显 4000ms。
 
 ## 2026-12-29 必须改项
@@ -59,6 +54,7 @@
 
 ## 配套 App：西瓜皮管家
 
+- 当前版本由 `build.sh` 的 `APP_TAG` 指定（现为 `app-v3.3`），发新版改该变量并同步本段。
 - 下载：[xiguapi-v3.3.apk](https://github.com/shabi-6/MY-firmware/releases/download/app-v3.3/xiguapi-v3.3.apk)（Release `app-v3.3` 附件）
 - 版本：v3.3，修复切屏后会话过期导致亮度设置失败、数据不更新（自动重登重试）
 - sha256：`b2610826132d282f108c651555630350c21df3be6a90e80c4e24d8323fa5afe7`
