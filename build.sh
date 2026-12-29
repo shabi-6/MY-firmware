@@ -31,6 +31,12 @@ git checkout "$IMM_COMMIT"
 sed -E "s#^(src-git packages [^;^]+)(;.*)?\$#\1^$FEED_PACKAGES#; s#^(src-git luci [^;^]+)(;.*)?\$#\1^$FEED_LUCI#; s#^(src-git routing [^;^]+)(;.*)?\$#\1^$FEED_ROUTING#; s#^(src-git telephony [^;^]+)(;.*)?\$#\1^$FEED_TELEPHONY#; s#^(src-git video [^;^]+)(;.*)?\$#\1^$FEED_VIDEO#" feeds.conf.default > feeds.conf
 echo "src-git istore https://github.com/linkease/istore^$FEED_ISTORE" >> feeds.conf
 cat feeds.conf
+# sed改写校验：任一feed没钉上立即失败，不带病构建
+for pair in "packages $FEED_PACKAGES" "luci $FEED_LUCI" "routing $FEED_ROUTING" "telephony $FEED_TELEPHONY" "video $FEED_VIDEO" "istore $FEED_ISTORE"; do
+  set -- $pair
+  grep -Eq "^src-git $1 .*\^$2$" feeds.conf || { echo "::error::feed $1 未钉到 $2，sed改写失败"; exit 1; }
+done
+echo "feeds pin verify OK"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 cd ..
@@ -52,6 +58,7 @@ curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-buil
 mkdir -p immortalwrt/files/lib/wifi
 cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
 sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
+grep -Fq 'const bands_order = [ "2G", "5G", "6G" ];' immortalwrt/files/lib/wifi/mac80211.uc || { echo "::error::mac80211 bands_order sed改写失败"; exit 1; }
 # 版本号按构建日期
 cat > immortalwrt/files/etc/uci-defaults/zzzz-version <<EOF2
 #!/bin/sh
@@ -80,5 +87,48 @@ cd ..
 IMG=$(ls immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz)
 MANIFEST=$(ls immortalwrt/bin/targets/rockchip/armv8/*.manifest)
 (cd "$(dirname "$IMG")" && sha256sum "$(basename "$IMG")" "$(basename "$MANIFEST")" > "$OLDPWD/sha256sums.txt") || sha256sum "$IMG" "$MANIFEST" > sha256sums.txt
+# ===== 成品校验：任一不过不发布Release =====
+echo "== artifact verify =="
+[ "$(ls immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz | wc -l)" = 1 ] || { echo "::error::sysupgrade镜像不是恰好1个"; exit 1; }
+[ -s "$IMG" ] && [ -s "$MANIFEST" ] || { echo "::error::镜像或manifest为空"; exit 1; }
+IMG_SIZE=$(stat -c%s "$IMG")
+[ "$IMG_SIZE" -gt 104857600 ] && [ "$IMG_SIZE" -lt 314572800 ] || { echo "::error::镜像大小异常: $IMG_SIZE"; exit 1; }
+gzip -t "$IMG"
+(cd "$(dirname "$IMG")" && sha256sum -c "$OLDPWD/sha256sums.txt") || sha256sum -c sha256sums.txt
+PKG_COUNT=$(grep -c ' - ' "$MANIFEST")
+[ "$PKG_COUNT" -ge 550 ] && [ "$PKG_COUNT" -le 650 ] || { echo "::error::manifest包数异常: $PKG_COUNT"; exit 1; }
+for p in luci-app-passwall sing-box chinadns-ng adguardhome smartdns uhttpd; do
+  grep -Eq "^$p - " "$MANIFEST" || { echo "::error::manifest缺关键包: $p"; exit 1; }
+done
+for p in qmodem luci-app-qmodem luci-app-openclash luci-app-bandix bandix luci-app-diskman luci-app-upnp ruby; do
+  if grep -Eq "^$p - " "$MANIFEST"; then echo "::error::已删包回到manifest: $p"; exit 1; fi
+done
+ROOTFS=$(ls -d immortalwrt/build_dir/target-*/root-* 2>/dev/null | head -1)
+[ -n "$ROOTFS" ] && [ -d "$ROOTFS" ] || { echo "::error::找不到rootfs目录"; exit 1; }
+for f in etc/sysupgrade.conf etc/board.d/99-zz etc/uci-defaults/01-install-lucky-mt5700d etc/uci-defaults/40-preserve-root-passwd etc/uci-defaults/50-passwall-clash-api etc/uci-defaults/60-my-hardening etc/uci-defaults/zzzz-version usr/share/my-firmware/mt5700d.gz.b64 usr/share/my-firmware/lucky.gz.b64.00 usr/share/rpcd/ucode/mt5700.uc usr/share/rpcd/acl.d/xgp-app.json www/cgi-bin/cat-status www/cgi-bin/cat-proxy www/cgi-bin/node-switch www/luci-static/maofan/mwrt-catcage.js lib/wifi/mac80211.uc; do
+  [ -s "$ROOTFS/$f" ] || { echo "::error::预置未进rootfs: $f"; exit 1; }
+done
+cmp files/etc/sysupgrade.conf "$ROOTFS/etc/sysupgrade.conf"
+cmp files/www/cgi-bin/cat-status "$ROOTFS/www/cgi-bin/cat-status"
+grep -Fq -- '--max-time 8' "$ROOTFS/www/cgi-bin/cat-status" || { echo "::error::cat-status延迟修复不在成品"; exit 1; }
+grep -Fq '"--max-time", "8"' "$ROOTFS/www/cgi-bin/cat-proxy" || { echo "::error::cat-proxy延迟修复不在成品"; exit 1; }
+grep -Fq 'const bands_order = [ "2G", "5G", "6G" ];' "$ROOTFS/lib/wifi/mac80211.uc" || { echo "::error::bands_order不在成品"; exit 1; }
+# 默认密码/主机名（全新刷）
+grep -Fq 'ucidef_set_hostname "MY-XGP"' "$ROOTFS/etc/board.d/99-zz" || { echo "::error::默认主机名不对"; exit 1; }
+[ "$(grep -c 'myxgpxgp' "$ROOTFS/etc/board.d/99-zz")" = 2 ] || { echo "::error::默认root/WiFi密码不对"; exit 1; }
+# keep清单
+KEEP_COUNT=$(grep -vc '^[[:space:]]*\(#\|$\)' "$ROOTFS/etc/sysupgrade.conf")
+[ "$KEEP_COUNT" -ge 100 ] || { echo "::error::keep清单条目过少: $KEEP_COUNT"; exit 1; }
+for k in /root/.wecom_key /www/cgi-bin/ /usr/share/rpcd/ucode/mt5700.uc; do
+  grep -Fxq "$k" "$ROOTFS/etc/sysupgrade.conf" || { echo "::error::keep清单缺: $k"; exit 1; }
+done
+# 无个人密钥/节点：预置目录扫私钥/代理URI/个人域名，成品不得带凭据文件
+if grep -RInE 'BEGIN [A-Z ]*PRIVATE KEY|(vless|vmess|trojan|hysteria2?)://|dashabi\.v6\.army' files; then
+  echo "::error::预置含私钥/节点/个人域名，禁止发布"; exit 1
+fi
+for f in root/.wecom_key root/.ssh/id_ed25519 etc/frp/frpc.toml; do
+  [ ! -e "$ROOTFS/$f" ] || { echo "::error::成品带个人凭据文件: $f"; exit 1; }
+done
+echo "artifact verify OK: size=$IMG_SIZE pkgs=$PKG_COUNT keep=$KEEP_COUNT rootfs=$ROOTFS"
 tag="build-$(date +%y%m%d-%H%M%S)"
 gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 $APP_TAG Release。构建提交 ${GITHUB_SHA:-unknown}。"
