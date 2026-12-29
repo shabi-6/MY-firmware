@@ -1,0 +1,23 @@
+#!/bin/sh
+# Install baked-in mt5700d LuCI pages (view + resources + i18n) on first
+# boot. Pages ship as base64+gzip tarball under /usr/share/my-firmware/
+# (GitHub push path is text-only; tarball contains png/webp images).
+# Only extract when pages are missing, so keep-config flashes keep the
+# user's existing pages untouched.
+WANT=bdc669bc685da2375f3bd9b81960dd202a274df3695daded216079da7d8677ee
+if [ ! -f /www/luci-static/resources/view/mt5700d/network_status.js ]; then
+	tmp=/tmp/.mt5700d-pages.tgz
+	if cat /usr/share/my-firmware/mt5700d-pages.gz.b64.* 2>/dev/null | base64 -d > "$tmp" 2>/dev/null; then
+		have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
+		if [ "$have" = "$WANT" ]; then
+			tar xzf "$tmp" -C / 2>/dev/null && \
+				logger -t my-firmware "installed mt5700d LuCI pages"
+		else
+			logger -t my-firmware "FAILED mt5700d pages sha256 mismatch"
+		fi
+	else
+		logger -t my-firmware "FAILED to decode mt5700d pages"
+	fi
+	rm -f "$tmp"
+fi
+exit 0

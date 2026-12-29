@@ -1,0 +1,2 @@
+# MY固件默认定时任务（保留配置刷机时由旧 crontab 带回，不覆盖）
+0 7 * * * /usr/local/bin/logsnap.sh >/dev/null 2>&1

@@ -1,0 +1,6 @@
+# copy to gw_panel.conf and set your own credentials
+USER=CHANGE_ME
+PASS=CHANGE_ME
+TARGET=127.0.0.1:16601
+LPORT=8089
+REALM=xgp

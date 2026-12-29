@@ -1,0 +1,11 @@
+#!/bin/sh
+echo "Content-Type: application/json"
+echo "Cache-Control: no-store"
+echo
+q="$QUERY_STRING"
+p=$(echo "$q" | sed -n 's/.*pct=\([0-9]*\).*/\1/p')
+case "$q" in
+  *mode=auto*) echo "mode auto" > /tmp/fanctl_cmd; echo '{"ok":1,"mode":"auto"}' ;;
+  *mode=manual*) [ -z "$p" ] && p=45; [ "$p" -gt 100 ] && p=100; echo "mode manual $p" > /tmp/fanctl_cmd; echo "{\"ok\":1,\"mode\":\"manual\",\"pct\":$p}" ;;
+  *) echo '{"ok":0}' ;;
+esac

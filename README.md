@@ -20,11 +20,15 @@
 - mt5700d（与现用版本一致的二进制预置 + init/hotplug/rpcd 接口，首启自动安装并启用；qmodem 已剔除，串口无争抢）
 - 猫咪动画 JS 与 App CGI 预置（cat-status / cat-proxy / clash-stats / node-switch / screen-frame）、xgp-app ACL、家长控制 nft 空链
 - maofan 主题本体（CSS/JS/模板/collector/菜单/ACL，品牌名已脱敏为 MY固件）+ 小屏程序（zz_xgp_screen 二进制首启安装、screen_data/weather 脚本、亮度控制），全新刷默认 maofan 主题、小屏自启；天气坐标不内置，IP 自动定位或填 `/usr/zz/weather.conf`
+- 风扇温控 fanctl（/usr/zz/fanctl.sh + init + fan-state/fan-set CGI + 默认 /etc/fanctl.conf，全新刷自启）——旧 install_fan_control.sh 已废弃为 stub
+- mt5700d/Lucky/watchcat LuCI 页面本体（mt5700d 页面含图片，首启从预置 tarball 解包；watchcat 脚本/init/页面内置，默认不启用，配好 /etc/config/watchcat 后启用）
+- 通用守护/通知脚本：monitor_loop（WiFi 上下线/载波/frp/net 巡检，推送密钥读 /root/.wecom_key，不内置）、dns_guard、bootdnslog（已修无限循环）、logsnap 每日日志快照、cat.html、at-ws-info/at-log-clear CGI
+- frpc 二进制（首启安装）+ frpc2/隧道守护/代理网关（authproxy/gw_panel/reader_proxy）脚本：个人配置/账号/密钥不内置，conf 齐了才自启（示例见 /usr/zz/*.conf.example；ntfy 主题/密钥放 /root/.ntfy_topic、/root/.ntfy_key）
 - `/etc/my-firmware` 内置本仓库地址
 
 保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（首启后请立即改密）、系统分区 1GB。
 
-未内置：个人配置、节点、密码、frpc 二进制、WiFi 通知/推送密钥、Lucky 个人配置——保留配置刷机时由旧 overlay 带回；全新刷需自行配置。
+未内置（个人设置）：节点/分流、账号密码、DDNS、Lucky 个人配置、frp 配置、推送密钥（企微/ntfy）、WiFi 通知忽略名单、锁小区、SSH 密钥、Docker 容器——保留配置刷机时由旧 overlay 带回；全新刷功能与现机一致、设置需自行填。
 
 ## 说明
 

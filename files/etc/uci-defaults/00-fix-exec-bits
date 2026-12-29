@@ -17,7 +17,53 @@ for f in \
 	/etc/init.d/lucky \
 	/etc/init.d/mt5700d \
 	/etc/hotplug.d/iface/99-mt5700d \
-	/etc/hotplug.d/usb/99-mt5700d
+	/etc/hotplug.d/usb/99-mt5700d \
+	/usr/zz/fanctl.sh \
+	/usr/zz/bootdnslog.sh \
+	/usr/zz/dns_guard.sh \
+	/etc/init.d/fanctl \
+	/etc/init.d/bootdnslog \
+	/etc/init.d/dns_guard \
+	/etc/init.d/watchcat \
+	/usr/bin/watchcat.sh \
+	/www/cgi-bin/fan-state \
+	/www/cgi-bin/fan-set \
+	/www/cgi-bin/at-ws-info \
+	/www/cgi-bin/at-log-clear \
+	/usr/local/bin/logsnap.sh \
+	/usr/local/bin/monitor_loop.sh \
+	/usr/local/bin/wifi_notify.sh \
+	/usr/local/bin/wifi_ignore_filter.sh \
+	/usr/local/bin/wpush.sh \
+	/usr/local/bin/net_watch.sh \
+	/usr/local/bin/frp_watch.sh \
+	/usr/local/bin/ca_watch.sh \
+	/usr/local/bin/ca_info.py \
+	/usr/local/bin/tunnel_watch.sh \
+	/usr/local/bin/daily_health.sh \
+	/usr/local/bin/modem_info.sh \
+	/usr/zz/authproxy.py \
+	/usr/zz/basic_gw.py \
+	/usr/zz/reader_proxy.py \
+	/usr/zz/frpc2_wait.sh \
+	/usr/zz/guard_loop.sh \
+	/usr/zz/tunnel_daemon.sh \
+	/usr/zz/tunnel_guard.sh \
+	/usr/zz/tunnel_push.py \
+	/usr/zz/tunnel_push.sh \
+	/usr/zz/modem_info.py \
+	/usr/zz/pingstat.py \
+	/usr/zz/zzq.py \
+	/usr/zz/post_reboot_check.sh \
+	/etc/init.d/monitor_loop \
+	/etc/init.d/authproxy \
+	/etc/init.d/gw_panel \
+	/etc/init.d/reader_proxy \
+	/etc/init.d/frpc \
+	/etc/init.d/frpc2 \
+	/etc/init.d/dns2tun \
+	/etc/init.d/tunnel_guard \
+	/etc/init.d/tunnel_pushd
 do
 	[ -f "$f" ] && chmod 755 "$f"
 done

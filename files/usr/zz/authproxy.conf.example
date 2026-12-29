@@ -1,0 +1,5 @@
+# copy to authproxy.conf and set your own credentials
+USER=CHANGE_ME
+PASS=CHANGE_ME
+LUCI=127.0.0.1:80
+TTYD=192.168.1.1:7681

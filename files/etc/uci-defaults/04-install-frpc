@@ -1,0 +1,21 @@
+#!/bin/sh
+# Install baked-in frpc binary on first boot (config /etc/frp/*.toml is
+# personal and NOT baked in; frpc2 stays off until the user adds config).
+WANT=5a8b0d748263d9879439b5c8c8010095572cfb9a280300edbf130280a32415a4
+if [ -x /usr/sbin/frpc ]; then
+	have=$(sha256sum /usr/sbin/frpc 2>/dev/null | awk '{print $1}')
+	[ "$have" = "$WANT" ] && exit 0
+fi
+tmp=/tmp/.frpc.new
+if cat /usr/share/my-firmware/frpc.gz.b64.* 2>/dev/null | base64 -d 2>/dev/null | gzip -d > "$tmp" 2>/dev/null; then
+	have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
+	if [ "$have" = "$WANT" ]; then
+		chmod 755 "$tmp"
+		mv "$tmp" /usr/sbin/frpc
+		logger -t my-firmware "installed frpc to /usr/sbin/frpc"
+		exit 0
+	fi
+fi
+rm -f "$tmp"
+logger -t my-firmware "FAILED to install frpc"
+exit 0

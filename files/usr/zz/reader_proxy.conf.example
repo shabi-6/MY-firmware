@@ -1,0 +1,5 @@
+# copy to reader_proxy.conf and set your own credentials
+USER=CHANGE_ME
+PASS=CHANGE_ME
+READER=127.0.0.1:8085
+LPORT=8083

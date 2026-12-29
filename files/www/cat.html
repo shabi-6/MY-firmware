@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>养猫攻略 · 猫咪出门记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;color:#eef0ff;
+background:linear-gradient(160deg,#141433 0%,#1d1b4b 45%,#2a1a5e 100%);padding:20px 14px 40px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:22px;text-align:center;margin:6px 0 2px}
+.sub{text-align:center;color:#a5a8d8;font-size:13px;margin-bottom:18px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:20px;
+padding:18px;margin-bottom:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cat{text-align:center;font-size:64px;line-height:1.15}
+.status{text-align:center;font-size:17px;font-weight:700;margin-top:4px}
+.status small{display:block;font-weight:400;color:#a5a8d8;font-size:13px;margin-top:3px}
+.row{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.row:last-child{border-bottom:none}
+.row span{color:#a5a8d8}.row b{font-weight:600}
+h2{font-size:15px;margin-bottom:10px;color:#cfd2ff}
+.node{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:12px;font-size:14px}
+.node:nth-child(odd){background:rgba(255,255,255,.05)}
+.node .tag{font-size:11px;color:#8f93c9;border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+.node .auto{color:#ffd98a;border-color:rgba(255,217,138,.4)}
+button{display:block;width:100%;padding:13px;border:none;border-radius:16px;font-size:15px;font-weight:700;cursor:pointer;
+background:linear-gradient(90deg,#7c6cff,#b06cff);color:#fff;margin-bottom:14px}
+button:active{opacity:.85}
+.note{font-size:12px;color:#8f93c9;text-align:center;line-height:1.7}
+a{color:#b9bcff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🐾 养猫攻略</h1>
+<div class="sub">猫咪出门记 · 后端 PassWall + sing-box</div>
+
+<div class="card">
+<div class="cat" id="catface">🐱</div>
+<div class="status" id="status">猫咪正在打听…<small id="status-sub"></small></div>
+</div>
+
+<div class="card">
+<div class="row"><span>出门模式</span><b id="mode">—</b></div>
+<div class="row"><span>当前猫窝（节点组）</span><b id="current">—</b></div>
+<div class="row"><span>出门速度（代理延迟）</span><b id="latency">测速中…</b></div>
+<div class="row"><span>eth2 总下载</span><b id="rx">—</b></div>
+<div class="row"><span>eth2 总上传</span><b id="tx">—</b></div>
+<div class="row"><span>猫咪醒着的时间</span><b id="uptime">—</b></div>
+</div>
+
+<button id="testbtn">🏃 让猫咪跑一圈测速</button>
+
+<div class="card">
+<h2>🧺 猫窝清单（节点）</h2>
+<div id="nodes">加载中…</div>
+</div>
+
+<div class="note">开关与切节点请在 <a href="/cgi-bin/luci/admin/services/passwall">PassWall 页面</a> 操作，避免远程误操作断网。<br>
+<a href="/cgi-bin/luci/">← 回 LuCI 主页</a></div>
+</div>
+<script>
+function fmtBytes(n){if(n==null||!isFinite(n))return'—';var u=['B','KB','MB','GB','TB'],i=0;
+while(n>=1024&&i<u.length-1){n/=1024;i++}return(i===0?Math.round(n):n.toFixed(2))+' '+u[i]}
+function fmtUp(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+return(d?d+' 天 ':'')+h+' 小时 '+m+' 分'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function load(){
+fetch('/cgi-bin/cat-proxy',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+var out=d.proxy_enabled&&d.singbox;
+document.getElementById('catface').textContent=out?'😺':'😴';
+document.getElementById('status').firstChild.textContent=
+out?'猫咪出门中':(d.proxy_enabled?'猫咪醒了但没出门（核心未运行）':'猫咪午睡中（代理未开启）');
+document.getElementById('status-sub').textContent=out?'代理运行正常':'去 PassWall 页面看看';
+document.getElementById('mode').textContent=d.mode||'—';
+document.getElementById('current').textContent=d.current||'—';
+document.getElementById('rx').textContent='↓ '+fmtBytes(d.eth2_rx_bytes);
+document.getElementById('tx').textContent='↑ '+fmtBytes(d.eth2_tx_bytes);
+document.getElementById('uptime').textContent=fmtUp(d.uptime_sec);
+var html='';
+(d.nodes||[]).forEach(function(n){
+html+='<div class="node"><span>'+esc(n.name)+'</span><span>'+
+(n.in_auto?'<span class="tag auto">自动切换组</span>':'')+
+'<span class="tag">'+esc(n.protocol)+'</span></span></div>'});
+document.getElementById('nodes').innerHTML=html||'没有节点';
+}).catch(function(){document.getElementById('status').firstChild.textContent='没打听到消息，刷新试试'});
+}
+function test(){
+var el=document.getElementById('latency');el.textContent='测速中…';
+fetch('/cgi-bin/cat-proxy?action=test',{cache:'no-store'}).then(function(r){return r.json()})
+.then(function(d){el.textContent=d.latency_ms==null?'测不通':d.latency_ms+' ms'})
+.catch(function(){el.textContent='测速失败'});
+}
+document.getElementById('testbtn').addEventListener('click',test);
+load();test();
+</script>
+</body>
+</html>

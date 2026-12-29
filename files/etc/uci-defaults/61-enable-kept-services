@@ -4,9 +4,23 @@
 # preset (2026-12-29 flash: maofan-collector/gw_panel/watchcat/frpc2/
 # dns2tun/monitor_loop lost autostart; gw_panel loss broke external 30002).
 # Re-enable kept services whose init script exists after restore.
-for s in maofan-collector gw_panel watchcat frpc2 dns2tun monitor_loop \
-         fanctl tunnel_pushd authproxy reader_proxy bootdnslog dns_guard \
-         screen_data_loop tunnel_guard; do
+for s in maofan-collector dns2tun monitor_loop \
+         fanctl bootdnslog screen_data_loop; do
 	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 done
+# watchcat/dns_guard are baked in but only auto-enable when their config
+# was carried over (keep-config flash); fresh flash stays off until the
+# user configures them (avoid reboot loops on an unconfigured box).
+[ -f /etc/config/watchcat ] && [ -x /etc/init.d/watchcat ] && /etc/init.d/watchcat enable 2>/dev/null
+[ -f /etc/adguardhome/adguardhome.yaml ] && [ -x /etc/init.d/dns_guard ] && /etc/init.d/dns_guard enable 2>/dev/null
 exit 0
+# Conf-dependent generic services: scripts are baked in, personal conf is
+# not. Enable only when the user's conf was carried over / created.
+[ -f /usr/zz/authproxy.conf ] && [ -x /etc/init.d/authproxy ] && /etc/init.d/authproxy enable 2>/dev/null
+[ -f /usr/zz/gw_panel.conf ] && [ -x /etc/init.d/gw_panel ] && /etc/init.d/gw_panel enable 2>/dev/null
+[ -f /usr/zz/reader_proxy.conf ] && [ -x /etc/init.d/reader_proxy ] && /etc/init.d/reader_proxy enable 2>/dev/null
+if [ -f /etc/frp/frpc2.toml ]; then
+	for s in frpc2 tunnel_pushd tunnel_guard; do
+		[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
+	done
+fi
