@@ -2,6 +2,7 @@
 # MY固件每月构建：固定上一版基线（baseline.env），只同步白名单安全/必要包。
 # 不自动刷机、不删旧 Release；构建失败不发布，旧版保留。
 set -eux
+trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
 umask 022
 cd "$(dirname "$0")"
 . ./baseline.env
@@ -116,9 +117,9 @@ for p in qmodem luci-app-qmodem luci-app-openclash luci-app-bandix bandix \
   fi
 done
 grep -Fxq "/root/.wecom_key" files/etc/sysupgrade.conf
-grep -q -- "--max-time 8" files/www/cgi-bin/cat-status
-grep -q -- "--max-time 8" files/www/cgi-bin/cat-proxy
-if grep -q -- "--max-time 4" files/www/cgi-bin/cat-status files/www/cgi-bin/cat-proxy; then
+grep -Eq -- '--max-time[", ]+8' files/www/cgi-bin/cat-status
+grep -Eq -- '--max-time[", ]+8' files/www/cgi-bin/cat-proxy
+if grep -Eq -- '--max-time[", ]+4' files/www/cgi-bin/cat-status files/www/cgi-bin/cat-proxy; then
   echo "cat latency old logic came back"; exit 1
 fi
 # 9090 补丁目标格式校验：上游改格式则构建失败，不静默失效
