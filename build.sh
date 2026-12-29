@@ -1,5 +1,6 @@
 #!/bin/bash
-# MY固件构建：昨晚已验证流程（run#15），只加修复预置，不做基线固定/白名单同步校验。
+# MY固件构建：昨晚已验证流程（run#15），只加修复预置。作者上游固定到已核对版本，每月构建前先看作者变更再决定是否跟进（改下面 AUTHOR_COMMIT）。
+AUTHOR_COMMIT=127c70512101b870ea481850cb6357311a65f8ac
 set -Eeux
 trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
 umask 022
@@ -13,8 +14,9 @@ echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf
 ./scripts/feeds install -a
 cd ..
 
-git clone --depth 1 https://github.com/zzzz0317/immortalwrt-xgp-auto-build.git author-repo
+git clone https://github.com/zzzz0317/immortalwrt-xgp-auto-build.git author-repo
 cd author-repo
+git checkout "$AUTHOR_COMMIT"
 git submodule update --init --depth 1 zz-packages/kmod-fb-tft-gc9307 zz-packages/xgp-v3-screen zz-packages/theme/luci-theme-aurora zz-packages/theme/luci-app-aurora-config zz-packages/theme/luci-theme-glass
 cd ..
 cp -r author-repo/zz-packages immortalwrt/package/zz-packages
@@ -24,8 +26,8 @@ ls immortalwrt/package/zz-packages
 cp xgp.config immortalwrt/.config
 cp -r files immortalwrt/files
 mkdir -p immortalwrt/files/usr/zz/handle_reset_button immortalwrt/files/www/luci-static/argon/background
-for f in info.raw reboot.raw reset.raw; do curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/main/files/usr/zz/handle_reset_button/$f" -o "immortalwrt/files/usr/zz/handle_reset_button/$f"; done
-curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/main/files/www/luci-static/argon/background/wallhaven-16830.png" -o immortalwrt/files/www/luci-static/argon/background/wallhaven-16830.png
+for f in info.raw reboot.raw reset.raw; do curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/$AUTHOR_COMMIT/files/usr/zz/handle_reset_button/$f" -o "immortalwrt/files/usr/zz/handle_reset_button/$f"; done
+curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/$AUTHOR_COMMIT/files/www/luci-static/argon/background/wallhaven-16830.png" -o immortalwrt/files/www/luci-static/argon/background/wallhaven-16830.png
 mkdir -p immortalwrt/files/lib/wifi
 cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
 sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
