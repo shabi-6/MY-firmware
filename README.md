@@ -19,11 +19,12 @@
 - Lucky（与现用版本一致的二进制预置，首启自动安装并启用；个人 lkcf 配置不内置，保留配置刷机带回）
 - mt5700d（与现用版本一致的二进制预置 + init/hotplug/rpcd 接口，首启自动安装并启用；qmodem 已剔除，串口无争抢）
 - 猫咪动画 JS 与 App CGI 预置（cat-status / cat-proxy / clash-stats / node-switch / screen-frame）、xgp-app ACL、家长控制 nft 空链
+- maofan 主题本体（CSS/JS/模板/collector/菜单/ACL，品牌名已脱敏为 MY固件）+ 小屏程序（zz_xgp_screen 二进制首启安装、screen_data/weather 脚本、亮度控制），全新刷默认 maofan 主题、小屏自启；天气坐标不内置，IP 自动定位或填 `/usr/zz/weather.conf`
 - `/etc/my-firmware` 内置本仓库地址
 
 保留作者基线：PassWall + sing-box、Docker、appfilter、ttyd、小屏幕/风扇/按键、默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（首启后请立即改密）、系统分区 1GB。
 
-未内置：个人配置、节点、密码、frpc 二进制与 maofan 主题——保留配置刷机时由旧 overlay 带回；不保留配置时需自行安装。
+未内置：个人配置、节点、密码、frpc 二进制、WiFi 通知/推送密钥、Lucky 个人配置——保留配置刷机时由旧 overlay 带回；全新刷需自行配置。
 
 ## 说明
 
@@ -34,7 +35,7 @@
 ## 2026-12-28 刷机后修复
 
 - 预置 `/etc/sysupgrade.conf` 保留清单（含 maofan/mt5700d/lucky/watchcat 页面目录与中文包），保留配置刷机不再丢页面 404
-- 保留配置刷机时不覆盖用户 root 密码与 LuCI 主题（全新刷机默认密码/主题不变）
+- 保留配置刷机时不覆盖用户 root 密码与 LuCI 主题（全新刷默认 maofan 主题）
 - mt5700 rpcd 插件换成与预置 mt5700d 二进制匹配的版本（8765 RPC）
 
 ## 上游固定与每月构建（2026-12-29 起）

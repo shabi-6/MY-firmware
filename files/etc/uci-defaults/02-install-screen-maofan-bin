@@ -1,0 +1,47 @@
+#!/bin/sh
+# Install baked-in small-screen / maofan binaries on first boot.
+# Binaries ship as base64+gzip under /usr/share/my-firmware/ (GitHub push
+# path is text-only). Theme body + screen scripts are preset files;
+# personal config (weather coords, brightness value) is NOT baked in.
+install_bin() {
+	name="$1" src="$2" dst="$3" want="$4"
+	if [ -x "$dst" ]; then
+		have=$(sha256sum "$dst" 2>/dev/null | awk '{print $1}')
+		[ "$have" = "$want" ] && return 0
+	fi
+	tmp="/tmp/.${name}.new"
+	if cat $src 2>/dev/null | base64 -d 2>/dev/null | gzip -d > "$tmp" 2>/dev/null; then
+		have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
+		if [ "$have" = "$want" ]; then
+			chmod 755 "$tmp"
+			mv "$tmp" "$dst"
+			logger -t my-firmware "installed $name to $dst"
+			return 0
+		fi
+	fi
+	rm -f "$tmp"
+	logger -t my-firmware "FAILED to install $name from $src"
+	return 1
+}
+
+mkdir -p /usr/zz
+install_bin zz_xgp_screen '/usr/share/my-firmware/zz_xgp_screen.gz.b64.*' /usr/zz/zz_xgp_screen \
+	e7cc992088278cee02b86ac8652d160f7d9f1ac63f21d1c580c088b2151eaaca
+install_bin maofan-stun '/usr/share/my-firmware/maofan-stun.gz.b64.*' /usr/libexec/maofan-stun \
+	5d57eb436f29feb7d9517c344e377219fc52af776f6ad602310274afb6ed9a63
+
+for f in /etc/init.d/maofan-collector /etc/init.d/zz_xgp_screen \
+	/etc/init.d/screen_data_loop /etc/init.d/screen_brightness \
+	/usr/libexec/maofan-run /usr/libexec/maofan-upgrade.sh \
+	/usr/libexec/rpcd/maofan /usr/zz/screen_data.py \
+	/usr/zz/weather_data.py /usr/local/bin/screen_data_loop.sh \
+	/bin/set-xgp-screen-brightness; do
+	[ -f "$f" ] && chmod 755 "$f"
+done
+
+# Enable at boot: theme collector + small screen stack.
+for s in maofan-collector zz_xgp_screen screen_data_loop screen_brightness; do
+	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
+done
+
+exit 0
