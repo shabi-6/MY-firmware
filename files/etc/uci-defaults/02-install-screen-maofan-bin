@@ -25,10 +25,11 @@ install_bin() {
 }
 
 mkdir -p /usr/zz
+rc=0
 install_bin zz_xgp_screen '/usr/share/my-firmware/zz_xgp_screen.gz.b64.*' /usr/zz/zz_xgp_screen \
-	e7cc992088278cee02b86ac8652d160f7d9f1ac63f21d1c580c088b2151eaaca
+	e7cc992088278cee02b86ac8652d160f7d9f1ac63f21d1c580c088b2151eaaca || rc=1
 install_bin maofan-stun '/usr/share/my-firmware/maofan-stun.gz.b64.*' /usr/libexec/maofan-stun \
-	5d57eb436f29feb7d9517c344e377219fc52af776f6ad602310274afb6ed9a63
+	5d57eb436f29feb7d9517c344e377219fc52af776f6ad602310274afb6ed9a63 || rc=1
 
 for f in /etc/init.d/maofan-collector /etc/init.d/zz_xgp_screen \
 	/etc/init.d/screen_data_loop /etc/init.d/screen_brightness \
@@ -44,4 +45,4 @@ for s in maofan-collector zz_xgp_screen screen_data_loop screen_brightness; do
 	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 done
 
-exit 0
+exit $rc

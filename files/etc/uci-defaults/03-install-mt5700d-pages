@@ -13,10 +13,10 @@ if [ ! -f /www/luci-static/resources/view/mt5700d/network_status.js ]; then
 			tar xzf "$tmp" -C / 2>/dev/null && \
 				logger -t my-firmware "installed mt5700d LuCI pages"
 		else
-			logger -t my-firmware "FAILED mt5700d pages sha256 mismatch"
+			logger -t my-firmware "FAILED mt5700d pages sha256 mismatch"; rm -f "$tmp"; exit 1
 		fi
 	else
-		logger -t my-firmware "FAILED to decode mt5700d pages"
+		logger -t my-firmware "FAILED to decode mt5700d pages"; rm -f "$tmp"; exit 1
 	fi
 	rm -f "$tmp"
 fi

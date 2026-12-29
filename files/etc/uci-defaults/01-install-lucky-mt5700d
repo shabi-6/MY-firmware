@@ -28,10 +28,11 @@ install_bin() {
 	return 1
 }
 
+rc=0
 install_bin lucky '/usr/share/my-firmware/lucky.gz.b64.*' /usr/bin/lucky \
-	1f274cad8161ef474c1cc157beb74c04f8982465c863c6e7c29c034db1077681
+	1f274cad8161ef474c1cc157beb74c04f8982465c863c6e7c29c034db1077681 || rc=1
 install_bin mt5700d /usr/share/my-firmware/mt5700d.gz.b64 /usr/bin/mt5700d \
-	e6c8d3d72a078f66ae075c8c83bcd970a53e971adfd95cfb19ef5c6a18bf9e1b
+	e6c8d3d72a078f66ae075c8c83bcd970a53e971adfd95cfb19ef5c6a18bf9e1b || rc=1
 
 chmod 755 /etc/init.d/lucky /etc/init.d/mt5700d \
 	/etc/hotplug.d/iface/99-mt5700d /etc/hotplug.d/usb/99-mt5700d 2>/dev/null
@@ -42,4 +43,4 @@ chmod 755 /etc/init.d/lucky /etc/init.d/mt5700d \
 [ -x /usr/bin/lucky ] && /etc/init.d/lucky enable 2>/dev/null
 [ -x /usr/bin/mt5700d ] && /etc/init.d/mt5700d enable 2>/dev/null
 
-exit 0
+exit $rc

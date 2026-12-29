@@ -13,7 +13,6 @@ done
 # user configures them (avoid reboot loops on an unconfigured box).
 [ -f /etc/config/watchcat ] && [ -x /etc/init.d/watchcat ] && /etc/init.d/watchcat enable 2>/dev/null
 [ -f /etc/adguardhome/adguardhome.yaml ] && [ -x /etc/init.d/dns_guard ] && /etc/init.d/dns_guard enable 2>/dev/null
-exit 0
 # Conf-dependent generic services: scripts are baked in, personal conf is
 # not. Enable only when the user's conf was carried over / created.
 [ -f /usr/zz/authproxy.conf ] && [ -x /etc/init.d/authproxy ] && /etc/init.d/authproxy enable 2>/dev/null
@@ -24,3 +23,4 @@ if [ -f /etc/frp/frpc2.toml ]; then
 		[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 	done
 fi
+exit 0
