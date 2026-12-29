@@ -1,0 +1,4 @@
+#!/bin/sh
+for f in /etc/gw_panel.conf /etc/reader_proxy.conf /etc/config/gw_panel /etc/config/reader_proxy; do [ -f "$f" ] && chmod 600 "$f"; done
+# 9090 patch is re-applied by 50-passwall-clash-api on each sysupgrade first boot; PassWall in-place upgrade still needs re-run (recorded)
+exit 0

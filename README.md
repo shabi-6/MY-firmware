@@ -10,7 +10,7 @@
 
 ## 相对作者基线的改动
 
-剔除：qmodem 全套（含 mwan/sms）、OpenClash、bandix、diskman、upnp/miniupnpd、Ruby 全套。
+剔除：qmodem 全套（mwan3/sms 残留仍在，待下版评估）、OpenClash、bandix、diskman、upnp/miniupnpd、Ruby 全套。
 
 加入：
 
@@ -27,7 +27,7 @@
 
 ## 说明
 
-- 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Actions Artifacts（sysupgrade img.gz + manifest）
+- 云编译：GitHub Actions（`.github/workflows/build.yml`），产物在 Releases（sysupgrade img.gz + manifest + sha256sums.txt）
 - 刷机后 5G 模块需断电一次（作者已知问题）
 - 仓库：https://github.com/shabi-6/MY-firmware
 

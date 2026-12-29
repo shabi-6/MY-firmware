@@ -8,7 +8,7 @@ uci add_list network.lan.ip6class='mpcie2v6'
 uci add_list network.lan.ip6class='wwanv6'
 uci add_list network.lan.ip6class='wan6'
 uci set luci.main.lang='zh_cn'
-uci set luci.main.mediaurlbase='/luci-static/aurora'
+cur=$(uci -q get luci.main.mediaurlbase); case "$cur" in ''|*glass*) uci set luci.main.mediaurlbase='/luci-static/aurora';; esac
 uci add system led
 uci set system.@led[-1].name='system_status'
 uci set system.@led[-1].sysfs='blue:status'
