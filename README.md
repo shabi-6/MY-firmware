@@ -51,3 +51,10 @@
 - 默认主机名/WiFi 名 MY-XGP，默认 root/WiFi 密码 myxgpxgp（非作者公开值，首启后请立即改密）
 - 固件信息改 MY固件，版本号按构建日期生成（MY-YYMMDD）
 - PassWall Clash API 127.0.0.1:9090 补丁首启自动打（幂等）
+
+## 配套 App：西瓜皮管家
+
+- 下载：[xiguapi-v3.3.apk](https://github.com/shabi-6/MY-firmware/releases/download/app-v3.3/xiguapi-v3.3.apk)（Release `app-v3.3` 附件）
+- 版本：v3.3，修复切屏后会话过期导致亮度设置失败、数据不更新（自动重登重试）
+- sha256：`b2610826132d282f108c651555630350c21df3be6a90e80c4e24d8323fa5afe7`
+- 安装后填路由器地址（局域网或外网入口）登录使用；与本固件配套。
