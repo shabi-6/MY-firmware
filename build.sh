@@ -57,7 +57,7 @@ for f in info.raw reboot.raw reset.raw; do curl -fsSL "https://raw.githubusercon
 curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/$AUTHOR_COMMIT/files/www/luci-static/argon/background/wallhaven-16830.png" -o immortalwrt/files/www/luci-static/argon/background/wallhaven-16830.png
 mkdir -p immortalwrt/files/lib/wifi
 cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
-sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G", "60G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
+sed -i 's/const bands_order = \[ "60G", "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G", "60G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
 grep -Fq 'const bands_order = [ "2G", "5G", "6G", "60G" ];' immortalwrt/files/lib/wifi/mac80211.uc || { echo "::error::mac80211 bands_order sed改写失败"; exit 1; }
 # 版本号按构建日期
 cat > immortalwrt/files/etc/uci-defaults/zzzz-version <<EOF2
