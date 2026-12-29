@@ -1,6 +1,13 @@
 #!/bin/bash
 # MY固件构建：昨晚已验证流程（run#15），只加修复预置。作者上游固定到已核对版本，每月构建前先看作者变更再决定是否跟进（改下面 AUTHOR_COMMIT）。
 AUTHOR_COMMIT=127c70512101b870ea481850cb6357311a65f8ac
+# ImmortalWrt本体与feeds同样钉死（2026-12-29取各分支最新，与作者同款分支），跟进时一起改这组commit
+IMM_COMMIT=8ad73ba681cad9344e94cd4ca2093d681fe28471
+FEED_PACKAGES=d9d90fbce5d96da98e82d631cdc9601fca70882b
+FEED_LUCI=5dac2a419ba34bf1c300a7aa54e0afc09489515d
+FEED_ROUTING=373928afa46e63cbe273d037397b7ba52a47fb23
+FEED_TELEPHONY=c58ec5a6703966dcccb53d0919698c8aba3a9ef5
+FEED_ISTORE=326d21c5a9246f7828db4314349fb2483faf10b0
 set -Eeux
 trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
 umask 022
@@ -8,8 +15,10 @@ cd "$(dirname "$0")"
 
 git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
 cd immortalwrt
-cat feeds.conf.default > feeds.conf
-echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf
+git checkout "$IMM_COMMIT"
+sed -E "s#^(src-git packages [^;^]+)(;.*)?\$#\1^$FEED_PACKAGES#; s#^(src-git luci [^;^]+)(;.*)?\$#\1^$FEED_LUCI#; s#^(src-git routing [^;^]+)(;.*)?\$#\1^$FEED_ROUTING#; s#^(src-git telephony [^;^]+)(;.*)?\$#\1^$FEED_TELEPHONY#" feeds.conf.default > feeds.conf
+echo "src-git istore https://github.com/linkease/istore^$FEED_ISTORE" >> feeds.conf
+cat feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 cd ..
