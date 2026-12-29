@@ -1,7 +1,7 @@
 #!/bin/bash
 # MY固件每月构建：固定上一版基线（baseline.env），只同步白名单安全/必要包。
 # 不自动刷机、不删旧 Release；构建失败不发布，旧版保留。
-set -eux
+set -Eeux
 trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
 umask 022
 cd "$(dirname "$0")"
@@ -43,7 +43,7 @@ sync_allowlist immortalwrt openwrt-25.12 \
 # --- feeds 固定基线 ---
 cat immortalwrt/feeds.conf.default > immortalwrt/feeds.conf
 echo "src-git istore https://github.com/linkease/istore;main" >> immortalwrt/feeds.conf
-(cd immortalwrt && ./scripts/feeds update -a && ./scripts/feeds install -a)
+(cd immortalwrt && ./scripts/feeds update -a && ./scripts/feeds install -a) || { echo "::error::feeds update/install failed"; exit 1; }
 
 # feeds 白名单（代理/DNS/安全相关，其余不追新）
 sync_allowlist immortalwrt/feeds/packages openwrt-25.12 \
@@ -53,7 +53,7 @@ sync_allowlist immortalwrt/feeds/luci openwrt-25.12 \
   applications/luci-app-adguardhome \
   applications/luci-app-smartdns
 # 白名单包可能新增依赖，重新 install 一次
-(cd immortalwrt && ./scripts/feeds install -a)
+(cd immortalwrt && ./scripts/feeds install -a) || { echo "::error::feeds reinstall failed"; exit 1; }
 
 echo "=== allowlist changes ==="
 cat "$CHANGES"
@@ -100,7 +100,7 @@ EOF2
 chmod +x immortalwrt/files/etc/uci-defaults/zzzz-version
 cp 999-add-TD-TECH-option-id.patch \
    immortalwrt/target/linux/rockchip/patches-6.12/999-add-TD-TECH-option-id.patch
-(cd immortalwrt && make defconfig)
+(cd immortalwrt && make defconfig) || { echo "::error::make defconfig failed"; exit 1; }
 
 # --- 验证：关键包不丢、剔除包不回、已知修复在内 ---
 cd immortalwrt
