@@ -57,8 +57,8 @@ for f in info.raw reboot.raw reset.raw; do curl -fsSL "https://raw.githubusercon
 curl -fsSL "https://raw.githubusercontent.com/zzzz0317/immortalwrt-xgp-auto-build/$AUTHOR_COMMIT/files/www/luci-static/argon/background/wallhaven-16830.png" -o immortalwrt/files/www/luci-static/argon/background/wallhaven-16830.png
 mkdir -p immortalwrt/files/lib/wifi
 cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
-sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
-grep -Fq 'const bands_order = [ "2G", "5G", "6G" ];' immortalwrt/files/lib/wifi/mac80211.uc || { echo "::error::mac80211 bands_order sed改写失败"; exit 1; }
+sed -i 's/const bands_order = \[ "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G", "60G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
+grep -Fq 'const bands_order = [ "2G", "5G", "6G", "60G" ];' immortalwrt/files/lib/wifi/mac80211.uc || { echo "::error::mac80211 bands_order sed改写失败"; exit 1; }
 # 版本号按构建日期
 cat > immortalwrt/files/etc/uci-defaults/zzzz-version <<EOF2
 #!/bin/sh
@@ -112,7 +112,7 @@ cmp files/etc/sysupgrade.conf "$ROOTFS/etc/sysupgrade.conf"
 cmp files/www/cgi-bin/cat-status "$ROOTFS/www/cgi-bin/cat-status"
 grep -Fq -- '--max-time 8' "$ROOTFS/www/cgi-bin/cat-status" || { echo "::error::cat-status延迟修复不在成品"; exit 1; }
 grep -Fq '"--max-time", "8"' "$ROOTFS/www/cgi-bin/cat-proxy" || { echo "::error::cat-proxy延迟修复不在成品"; exit 1; }
-grep -Fq 'const bands_order = [ "2G", "5G", "6G" ];' "$ROOTFS/lib/wifi/mac80211.uc" || { echo "::error::bands_order不在成品"; exit 1; }
+grep -Fq 'const bands_order = [ "2G", "5G", "6G", "60G" ];' "$ROOTFS/lib/wifi/mac80211.uc" || { echo "::error::bands_order不在成品"; exit 1; }
 # 默认密码/主机名（全新刷）
 grep -Fq 'ucidef_set_hostname "MY-XGP"' "$ROOTFS/etc/board.d/99-zz" || { echo "::error::默认主机名不对"; exit 1; }
 [ "$(grep -c 'myxgpxgp' "$ROOTFS/etc/board.d/99-zz")" = 2 ] || { echo "::error::默认root/WiFi密码不对"; exit 1; }
