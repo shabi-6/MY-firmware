@@ -1,7 +1,7 @@
 #!/bin/bash
 # MY固件每月构建：固定上一版基线（baseline.env），只同步白名单安全/必要包。
 # 不自动刷机、不删旧 Release；构建失败不发布，旧版保留。
-set -eu
+set -eux
 umask 022
 cd "$(dirname "$0")"
 . ./baseline.env
