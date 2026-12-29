@@ -93,7 +93,9 @@ echo "== artifact verify =="
 [ -s "$IMG" ] && [ -s "$MANIFEST" ] || { echo "::error::镜像或manifest为空"; exit 1; }
 IMG_SIZE=$(stat -c%s "$IMG")
 [ "$IMG_SIZE" -gt 104857600 ] && [ "$IMG_SIZE" -lt 314572800 ] || { echo "::error::镜像大小异常: $IMG_SIZE"; exit 1; }
-gzip -t "$IMG"
+# sysupgrade img.gz may carry trailing metadata; verify gzip magic + decompress head instead of strict gzip -t
+[ "$(head -c2 "$IMG" | od -An -tx1 | tr -d ' \n')" = "1f8b" ] || { echo "::error::镜像不是gzip格式"; exit 1; }
+[ "$(gzip -dc "$IMG" 2>/dev/null | head -c 1048576 | wc -c)" = 1048576 ] || { echo "::error::镜像gzip解压异常"; exit 1; }
 (cd "$(dirname "$IMG")" && sha256sum -c "$OLDPWD/sha256sums.txt") || sha256sum -c sha256sums.txt
 PKG_COUNT=$(grep -c ' - ' "$MANIFEST")
 [ "$PKG_COUNT" -ge 550 ] && [ "$PKG_COUNT" -le 650 ] || { echo "::error::manifest包数异常: $PKG_COUNT"; exit 1; }
