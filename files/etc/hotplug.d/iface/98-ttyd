@@ -1,0 +1,9 @@
+#!/bin/sh
+# ttyd binds to br-lan; network reload deletes the LAN address and its
+# listen socket goes zombie (process alive, connections refused).
+# Restart ttyd when lan comes back up.
+[ "$INTERFACE" = "lan" ] || exit 0
+case "$ACTION" in ifup|ifupdate) ;; *) exit 0;; esac
+[ -x /etc/init.d/ttyd ] || exit 0
+/etc/init.d/ttyd enabled 2>/dev/null && /etc/init.d/ttyd restart >/dev/null 2>&1
+exit 0

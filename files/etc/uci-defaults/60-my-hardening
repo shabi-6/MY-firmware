@@ -3,5 +3,8 @@ rc=0
 for f in /usr/zz/gw_panel.conf /usr/zz/reader_proxy.conf /usr/zz/authproxy.conf /usr/zz/basic_gw.conf /root/.wecom_key /root/.ntfy_topic /root/.ntfy_key; do
 	[ -f "$f" ] && { chmod 600 "$f" || rc=1; }
 done
+# haproxy ships an example cfg listening on 81/444/60000 and autostarts;
+# PassWall starts it itself when balancing is enabled.
+[ -x /etc/init.d/haproxy ] && /etc/init.d/haproxy disable 2>/dev/null
 # 9090 patch is re-applied by 50-passwall-clash-api on each sysupgrade first boot; PassWall in-place upgrade still needs re-run (recorded)
 exit $rc

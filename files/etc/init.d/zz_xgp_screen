@@ -10,6 +10,8 @@ PID_FILE="/var/run/${SERVICE_NAME}.pid"
 start_service() {
     # 小屏只归 LVGL 使用:解绑帧缓冲控制台 + 清掉开机残留文字
     [ -w /sys/class/vtconsole/vtcon1/bind ] && echo 0 > /sys/class/vtconsole/vtcon1/bind 2>/dev/null
+    # panel is mounted rotated 180 from fb default (270 showed upside down)
+    [ -w /sys/class/graphics/fb0/rotate ] && echo 90 > /sys/class/graphics/fb0/rotate 2>/dev/null
     [ -c /dev/fb0 ] && dd if=/dev/zero of=/dev/fb0 bs=1024 count=256 2>/dev/null
     if [ ! -c /dev/fb0 ]; then
         echo "Error: /dev/fb0 not found. Service will not start." >&2

@@ -52,7 +52,7 @@
 		function vh() { return window.innerHeight || document.documentElement.clientHeight || BASE_H; }
 
 		function catSize() {
-			var w = Math.min(BASE_W, vw() - 16);
+			var w = Math.min(BASE_W, vw() - 16, vw() < 768 ? 180 : BASE_W);
 			var h = w * BASE_H / BASE_W;
 			if (h > vh() - 16) { h = vh() - 16; w = h * BASE_W / BASE_H; }
 			return { w: Math.max(160, Math.floor(w)), h: Math.max(175, Math.floor(h)) };

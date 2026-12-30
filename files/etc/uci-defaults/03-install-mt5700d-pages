@@ -3,7 +3,7 @@
 # baked tarball version changes (stamp), retry next boot on any failure
 # (uci-defaults scripts are only deleted when they exit 0).
 WANT=bdc669bc685da2375f3bd9b81960dd202a274df3695daded216079da7d8677ee
-STAMP=/etc/my-firmware/mt5700d-pages.sha
+STAMP=/etc/.mt5700d-pages.sha
 if [ -f /www/luci-static/resources/view/mt5700d/network_status.js ] && \
    [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ]; then
 	exit 0
@@ -20,6 +20,6 @@ if ! tar xzf "$tmp" -C / 2>/dev/null; then
 	logger -t my-firmware "FAILED to extract mt5700d pages"; rm -f "$tmp"; exit 1
 fi
 rm -f "$tmp"
-mkdir -p /etc/my-firmware && echo "$WANT" > "$STAMP" || exit 1
+echo "$WANT" > "$STAMP" || exit 1
 logger -t my-firmware "installed mt5700d LuCI pages"
 exit 0
