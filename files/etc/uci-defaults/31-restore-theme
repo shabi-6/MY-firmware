@@ -2,14 +2,14 @@
 # 恢复保留配置带回的主题（目录存在才恢复）；
 # 全新刷（zz_config first_boot=1）默认用预置的 maofan 主题。
 if [ "$(uci -q get zz_config.@status[0].first_boot)" = "1" ] && [ -d /www/luci-static/maofan ]; then
-	uci -q set luci.main.mediaurlbase='/luci-static/maofan'
-	uci -q commit luci
+	uci -q set luci.main.mediaurlbase='/luci-static/maofan' || exit 1
+	uci -q commit luci || exit 1
 	rm -f /tmp/.saved-mediaurlbase
 elif [ -f /tmp/.saved-mediaurlbase ]; then
 	theme=$(cat /tmp/.saved-mediaurlbase)
 	if [ -n "$theme" ] && [ -d "/www$theme" ]; then
-		uci -q set luci.main.mediaurlbase="$theme"
-		uci -q commit luci
+		uci -q set luci.main.mediaurlbase="$theme" || exit 1
+		uci -q commit luci || exit 1
 	fi
 	rm -f /tmp/.saved-mediaurlbase
 fi

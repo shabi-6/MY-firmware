@@ -3,6 +3,7 @@
 # GitHub API (which stores them as 100644). Runs first among
 # uci-defaults (sourced by /etc/init.d/boot, no exec bit needed itself),
 # before zzzz-custom enables/starts zz_screen_control.
+rc=0
 for f in \
 	/bin/install_fan_control.sh \
 	/usr/zz/handle_reset_button/handle_reset_button.sh \
@@ -65,6 +66,6 @@ for f in \
 	/etc/init.d/tunnel_guard \
 	/etc/init.d/tunnel_pushd
 do
-	[ -f "$f" ] && chmod 755 "$f"
+	if [ -f "$f" ]; then chmod 755 "$f" || rc=1; else logger -t my-firmware "exec-bit target missing: $f"; rc=1; fi
 done
-exit 0
+exit $rc

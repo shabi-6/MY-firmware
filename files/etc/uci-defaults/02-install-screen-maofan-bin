@@ -42,7 +42,7 @@ done
 
 # Enable at boot: theme collector + small screen stack.
 for s in maofan-collector zz_xgp_screen screen_data_loop screen_brightness; do
-	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
+	if [ -x "/etc/init.d/$s" ]; then "/etc/init.d/$s" enable 2>/dev/null || rc=1; else rc=1; fi
 done
 
 exit $rc

@@ -5,6 +5,6 @@
 hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
 case "$hash" in
 	''|'*'|'!'|'x') ;;
-	*) sed -i '/root_password_plain/d; /root_password_hash/d' /etc/board.json ;;
+	*) sed -i '/root_password_plain/d; /root_password_hash/d' /etc/board.json || exit 1 ;;
 esac
 exit 0

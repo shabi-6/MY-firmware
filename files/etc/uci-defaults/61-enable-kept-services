@@ -22,7 +22,6 @@ if [ -f /etc/frp/frpc2.toml ]; then
 		[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 	done
 fi
-exit 0
 
 # monitor_loop needs push key; fresh flash without it stays off
 if [ -f /root/.wecom_key ]; then /etc/init.d/monitor_loop enable 2>/dev/null; else /etc/init.d/monitor_loop disable 2>/dev/null; fi

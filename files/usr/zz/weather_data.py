@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 天气数据采集：IPv4 自动定位（ipinfo）→ Open-Meteo → /tmp/weather.txt
-import json, os, sys, time, socket, urllib.request
+import json, os, sys, time, socket, urllib.request, fcntl
 
 CONF = "/usr/zz/weather.conf"
 OUT = "/tmp/weather.txt"
@@ -94,6 +94,11 @@ def locate():
 
 
 def main():
+    _lock = open('/tmp/weather.lock', 'w')
+    try:
+        fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
     global LAT, LON, CITY_FIXED
     try:
         for ln in open(CONF):

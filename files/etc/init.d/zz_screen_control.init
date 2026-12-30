@@ -4,11 +4,19 @@ START=99
 STOP=01
 
 start() {
-    echo 0 > /sys/class/vtconsole/vtcon1/bind
+    [ -w /sys/class/vtconsole/vtcon1/bind ] && echo 0 > /sys/class/vtconsole/vtcon1/bind
 }
 
 stop() {
     /etc/init.d/zz_xgp_screen stop
-    cat /usr/zz/handle_reset_button/reboot.raw > /dev/fb0
-    echo 1 > /sys/class/vtconsole/vtcon1/bind
+    [ -c /dev/fb0 ] && cat /usr/zz/handle_reset_button/reboot.raw > /dev/fb0
+    [ -w /sys/class/vtconsole/vtcon1/bind ] && echo 1 > /sys/class/vtconsole/vtcon1/bind
+}
+
+# rc.common restart would run stop (reboot image + console bind) then start
+# (only unbind), leaving the screen off. Restart the screen service instead.
+restart() {
+    /etc/init.d/zz_xgp_screen stop
+    start
+    /etc/init.d/zz_xgp_screen start
 }

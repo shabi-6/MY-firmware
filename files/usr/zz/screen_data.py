@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # 为小屏提供数据：在线客户端 / 蜂窝信号。输出简单 KEY=VALUE 文本，C 端逐行解析。
-import json, subprocess, os, sys, time
+import json, subprocess, os, sys, time, fcntl
 
 OUT = "/tmp/screen_data.txt"
 
@@ -76,6 +76,11 @@ def cpu_temp():
     except Exception:
         return ""
 def main():
+    _lock = open('/tmp/screen_data.lock', 'w')
+    try:
+        fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
     fields = modem_fields()
     cc, bw = ca_summary()
     rows = clients()

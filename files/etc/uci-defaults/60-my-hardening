@@ -1,4 +1,7 @@
 #!/bin/sh
-for f in /usr/zz/gw_panel.conf /usr/zz/reader_proxy.conf /usr/zz/authproxy.conf /root/.wecom_key /root/.ntfy_topic /root/.ntfy_key; do [ -f "$f" ] && chmod 600 "$f"; done
+rc=0
+for f in /usr/zz/gw_panel.conf /usr/zz/reader_proxy.conf /usr/zz/authproxy.conf /usr/zz/basic_gw.conf /root/.wecom_key /root/.ntfy_topic /root/.ntfy_key; do
+	[ -f "$f" ] && { chmod 600 "$f" || rc=1; }
+done
 # 9090 patch is re-applied by 50-passwall-clash-api on each sysupgrade first boot; PassWall in-place upgrade still needs re-run (recorded)
-exit 0
+exit $rc

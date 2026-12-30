@@ -40,7 +40,7 @@ chmod 755 /etc/init.d/lucky /etc/init.d/mt5700d \
 # Enable at boot (creates /etc/rc.d/S99lucky and S99mt5700d).
 # qmodem is removed from this firmware, so mt5700d exclusively owns
 # the modem AT serial port; no serial contention.
-[ -x /usr/bin/lucky ] && /etc/init.d/lucky enable 2>/dev/null
-[ -x /usr/bin/mt5700d ] && /etc/init.d/mt5700d enable 2>/dev/null
+if [ -x /usr/bin/lucky ]; then /etc/init.d/lucky enable 2>/dev/null || rc=1; else rc=1; fi
+if [ -x /usr/bin/mt5700d ]; then /etc/init.d/mt5700d enable 2>/dev/null || rc=1; else rc=1; fi
 
 exit $rc

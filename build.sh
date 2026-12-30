@@ -30,6 +30,11 @@ mkdir -p "$CCACHE_DIR" dl-cache
 git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
 cd immortalwrt
 git checkout "$IMM_COMMIT"
+# OpenWrt forces CCACHE_DIR=$(TOPDIR)/.ccache when CONFIG_CCACHE_DIR is empty;
+# symlink it to the workflow-cached $HOME/.ccache or the cache is never saved.
+rm -rf .ccache
+ln -s "$HOME/.ccache" .ccache
+[ "$(readlink .ccache)" = "$HOME/.ccache" ] || { echo "::error::ccache symlink failed"; exit 1; }
 sed -E "s#^(src-git packages [^;^]+)(;.*)?\$#\1^$FEED_PACKAGES#; s#^(src-git luci [^;^]+)(;.*)?\$#\1^$FEED_LUCI#; s#^(src-git routing [^;^]+)(;.*)?\$#\1^$FEED_ROUTING#; s#^(src-git telephony [^;^]+)(;.*)?\$#\1^$FEED_TELEPHONY#; s#^(src-git video [^;^]+)(;.*)?\$#\1^$FEED_VIDEO#" feeds.conf.default > feeds.conf
 echo "src-git istore https://github.com/linkease/istore^$FEED_ISTORE" >> feeds.conf
 cat feeds.conf
@@ -86,6 +91,7 @@ mkdir -p dl && cp -rn ../dl-cache/. dl/ 2>/dev/null || true
 make download -j"$(nproc)" || make download -j1 V=s || true
 mkdir -p ../dl-cache && cp -rn dl/. ../dl-cache/ 2>/dev/null || true
 make -j"$(nproc)" || make -j1 V=s
+ccache -s 2>/dev/null || true
 cd ..
 
 IMG=$(ls immortalwrt/bin/targets/rockchip/armv8/*sysupgrade*.img.gz)

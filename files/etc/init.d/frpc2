@@ -3,6 +3,7 @@ START=94
 STOP=11
 USE_PROCD=1
 start_service() {
+	[ -f /etc/frp/frpc2.toml ] || return 0
   procd_open_instance
   procd_set_param command /usr/zz/frpc2_wait.sh
   procd_set_param respawn 3600 5 5

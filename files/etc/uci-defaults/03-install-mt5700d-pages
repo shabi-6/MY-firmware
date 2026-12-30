@@ -1,23 +1,25 @@
 #!/bin/sh
-# Install baked-in mt5700d LuCI pages (view + resources + i18n) on first
-# boot. Pages ship as base64+gzip tarball under /usr/share/my-firmware/
-# (GitHub push path is text-only; tarball contains png/webp images).
-# Only extract when pages are missing, so keep-config flashes keep the
-# user's existing pages untouched.
+# Install baked-in mt5700d LuCI pages on first boot; re-extract when the
+# baked tarball version changes (stamp), retry next boot on any failure
+# (uci-defaults scripts are only deleted when they exit 0).
 WANT=bdc669bc685da2375f3bd9b81960dd202a274df3695daded216079da7d8677ee
-if [ ! -f /www/luci-static/resources/view/mt5700d/network_status.js ]; then
-	tmp=/tmp/.mt5700d-pages.tgz
-	if cat /usr/share/my-firmware/mt5700d-pages.gz.b64.* 2>/dev/null | base64 -d > "$tmp" 2>/dev/null; then
-		have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
-		if [ "$have" = "$WANT" ]; then
-			tar xzf "$tmp" -C / 2>/dev/null && \
-				logger -t my-firmware "installed mt5700d LuCI pages"
-		else
-			logger -t my-firmware "FAILED mt5700d pages sha256 mismatch"; rm -f "$tmp"; exit 1
-		fi
-	else
-		logger -t my-firmware "FAILED to decode mt5700d pages"; rm -f "$tmp"; exit 1
-	fi
-	rm -f "$tmp"
+STAMP=/etc/my-firmware/mt5700d-pages.sha
+if [ -f /www/luci-static/resources/view/mt5700d/network_status.js ] && \
+   [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ]; then
+	exit 0
 fi
+tmp=/tmp/.mt5700d-pages.tgz
+if ! cat /usr/share/my-firmware/mt5700d-pages.gz.b64.* 2>/dev/null | base64 -d > "$tmp" 2>/dev/null; then
+	logger -t my-firmware "FAILED to decode mt5700d pages"; rm -f "$tmp"; exit 1
+fi
+have=$(sha256sum "$tmp" 2>/dev/null | awk '{print $1}')
+if [ "$have" != "$WANT" ]; then
+	logger -t my-firmware "FAILED mt5700d pages sha256 mismatch"; rm -f "$tmp"; exit 1
+fi
+if ! tar xzf "$tmp" -C / 2>/dev/null; then
+	logger -t my-firmware "FAILED to extract mt5700d pages"; rm -f "$tmp"; exit 1
+fi
+rm -f "$tmp"
+mkdir -p /etc/my-firmware && echo "$WANT" > "$STAMP" || exit 1
+logger -t my-firmware "installed mt5700d LuCI pages"
 exit 0
