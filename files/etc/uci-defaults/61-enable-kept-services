@@ -4,15 +4,14 @@
 # preset (2026-12-29 flash: maofan-collector/gw_panel/watchcat/frpc2/
 # dns2tun/monitor_loop lost autostart; gw_panel loss broke external 30002).
 # Re-enable kept services whose init script exists after restore.
-for s in maofan-collector dns2tun monitor_loop \
-         fanctl bootdnslog screen_data_loop; do
+for s in maofan-collector dns2tun fanctl bootdnslog screen_data_loop; do
 	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 done
 # watchcat/dns_guard are baked in but only auto-enable when their config
 # was carried over (keep-config flash); fresh flash stays off until the
 # user configures them (avoid reboot loops on an unconfigured box).
-[ -f /etc/config/watchcat ] && [ -x /etc/init.d/watchcat ] && /etc/init.d/watchcat enable 2>/dev/null
-[ -f /etc/adguardhome/adguardhome.yaml ] && [ -x /etc/init.d/dns_guard ] && /etc/init.d/dns_guard enable 2>/dev/null
+[ -f /root/.wecom_key ] && [ -f /etc/config/watchcat ] && /etc/init.d/watchcat enable 2>/dev/null
+[ -f /root/.wecom_key ] && [ -f /etc/adguardhome/adguardhome.yaml ] && /etc/init.d/dns_guard enable 2>/dev/null
 # Conf-dependent generic services: scripts are baked in, personal conf is
 # not. Enable only when the user's conf was carried over / created.
 [ -f /usr/zz/authproxy.conf ] && [ -x /etc/init.d/authproxy ] && /etc/init.d/authproxy enable 2>/dev/null
@@ -22,5 +21,21 @@ if [ -f /etc/frp/frpc2.toml ]; then
 	for s in frpc2 tunnel_pushd tunnel_guard; do
 		[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
 	done
+fi
+exit 0
+
+# monitor_loop needs push key; fresh flash without it stays off
+if [ -f /root/.wecom_key ]; then /etc/init.d/monitor_loop enable 2>/dev/null; else /etc/init.d/monitor_loop disable 2>/dev/null; fi
+# frpc (not just frpc2) when its conf was carried over
+if [ -f /etc/frp/frpc.toml ]; then /etc/init.d/frpc enable 2>/dev/null; else /etc/init.d/frpc disable 2>/dev/null; fi
+# Disable baked-in rc.d autostart for conf-dependent services without conf
+# (fresh flash: gw_panel crash-loop, tunnel/dns guards reboot-loop otherwise).
+[ -f /usr/zz/gw_panel.conf ] || /etc/init.d/gw_panel disable 2>/dev/null
+[ -f /usr/zz/authproxy.conf ] || /etc/init.d/authproxy disable 2>/dev/null
+[ -f /usr/zz/reader_proxy.conf ] || /etc/init.d/reader_proxy disable 2>/dev/null
+[ -f /root/.wecom_key ] || /etc/init.d/watchcat disable 2>/dev/null
+[ -f /root/.wecom_key ] || /etc/init.d/dns_guard disable 2>/dev/null
+if [ ! -f /etc/frp/frpc2.toml ]; then
+	for s in frpc2 tunnel_pushd tunnel_guard; do /etc/init.d/$s disable 2>/dev/null; done
 fi
 exit 0

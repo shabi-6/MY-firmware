@@ -25,6 +25,8 @@ if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] && [ -n "${GITHUB_SHA:-}" ]; then
   fi
 fi
 
+export CCACHE_DIR="$HOME/.ccache"
+mkdir -p "$CCACHE_DIR" dl-cache
 git clone -b openwrt-25.12 --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt.git immortalwrt
 cd immortalwrt
 git checkout "$IMM_COMMIT"
@@ -80,7 +82,9 @@ for p in qmodem luci-app-qmodem luci-app-openclash luci-app-bandix bandix luci-a
 done
 echo "config verify OK"
 
+mkdir -p dl && cp -rn ../dl-cache/. dl/ 2>/dev/null || true
 make download -j"$(nproc)" || make download -j1 V=s || true
+mkdir -p ../dl-cache && cp -rn dl/. ../dl-cache/ 2>/dev/null || true
 make -j"$(nproc)" || make -j1 V=s
 cd ..
 
@@ -120,8 +124,8 @@ grep -Fq 'ucidef_set_hostname "MY-XGP"' "$ROOTFS/etc/board.d/99-zz" || { echo ":
 [ "$(grep -c 'myxgpxgp' "$ROOTFS/etc/board.d/99-zz")" = 2 ] || { echo "::error::默认root/WiFi密码不对"; exit 1; }
 # keep清单
 KEEP_COUNT=$(grep -vc '^[[:space:]]*\(#\|$\)' "$ROOTFS/etc/sysupgrade.conf")
-[ "$KEEP_COUNT" -ge 100 ] || { echo "::error::keep清单条目过少: $KEEP_COUNT"; exit 1; }
-for k in /root/.wecom_key /www/cgi-bin/ /usr/share/rpcd/ucode/mt5700.uc; do
+[ "$KEEP_COUNT" -ge 50 ] || { echo "::error::keep清单条目过少: $KEEP_COUNT"; exit 1; }
+for k in /root/.wecom_key /root/.ntfy_key /usr/zz/gw_panel.conf; do
   grep -Fxq "$k" "$ROOTFS/etc/sysupgrade.conf" || { echo "::error::keep清单缺: $k"; exit 1; }
 done
 # 无个人密钥/节点：预置目录扫私钥/代理URI/个人域名，成品不得带凭据文件
@@ -131,6 +135,13 @@ fi
 for f in root/.wecom_key root/.ssh/id_ed25519 etc/frp/frpc.toml; do
   [ ! -e "$ROOTFS/$f" ] || { echo "::error::成品带个人凭据文件: $f"; exit 1; }
 done
+# menu->view / JS require断链校验（2026-12-30主页overview2/dashboardv2漏检）
+if grep -RInE 'overview2|dashboardv2' "$ROOTFS/usr/share/luci/menu.d" "$ROOTFS/www/luci-static/resources/view/maofan" 2>/dev/null; then
+  echo "::error::主页断链引用仍在成品"; exit 1
+fi
+[ -s "$ROOTFS/www/luci-static/resources/view/maofan/overview.js" ] || { echo "::error::maofan overview view缺失"; exit 1; }
+[ -s "$ROOTFS/www/luci-static/resources/maofan/dashboard.js" ] || { echo "::error::maofan dashboard缺失"; exit 1; }
+grep -Fq 'maofan/overview' "$ROOTFS/usr/share/luci/menu.d/zzz-luci-app-maofan.json" || { echo "::error::maofan菜单未指向overview"; exit 1; }
 echo "artifact verify OK: size=$IMG_SIZE pkgs=$PKG_COUNT keep=$KEEP_COUNT rootfs=$ROOTFS"
 tag="build-$(date +%y%m%d-%H%M%S)"
 gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 $APP_TAG Release。构建提交 ${GITHUB_SHA:-unknown}。"

@@ -2,7 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
-'require maofan.dashboardv2 as dashboard';
+'require maofan.dashboard as dashboard';
 
 var snapshot = rpc.declare({
 	object: 'maofan',
