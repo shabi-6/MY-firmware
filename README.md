@@ -10,7 +10,7 @@
 
 ## 相对作者基线的改动
 
-剔除：qmodem 全套（mwan3/sms 残留仍在，待下版评估）、OpenClash、bandix、diskman、upnp/miniupnpd、Ruby 全套。
+剔除：qmodem 全套、mwan3（保留配置带回的死 config 首启清理）、OpenClash、bandix、diskman、upnp/miniupnpd、Ruby 全套。
 
 加入：
 

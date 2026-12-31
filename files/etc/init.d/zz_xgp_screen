@@ -8,10 +8,10 @@ SERVICE_NAME="zz_xgp_screen"
 PID_FILE="/var/run/${SERVICE_NAME}.pid"
 
 start_service() {
-    # 小屏只归 LVGL 使用:解绑帧缓冲控制台 + 清掉开机残留文字
+    # 小屏只归 zz_xgp_screen 使用:解绑帧缓冲控制台 + 清掉开机残留文字
     [ -w /sys/class/vtconsole/vtcon1/bind ] && echo 0 > /sys/class/vtconsole/vtcon1/bind 2>/dev/null
-    # panel is mounted rotated 180 from fb default (270 showed upside down)
-    [ -w /sys/class/graphics/fb0/rotate ] && echo 90 > /sys/class/graphics/fb0/rotate 2>/dev/null
+    # 方向由二进制 ZZ_ROT 决定（只认 3=转正居中，其余一律 1=颠倒贴边；
+    # sysfs fb0/rotate 写入无效、DTS rotate=270 不要动，2026-12-31 逆向实测）
     [ -c /dev/fb0 ] && dd if=/dev/zero of=/dev/fb0 bs=1024 count=256 2>/dev/null
     if [ ! -c /dev/fb0 ]; then
         echo "Error: /dev/fb0 not found. Service will not start." >&2
@@ -21,11 +21,7 @@ start_service() {
     /usr/bin/python3 /usr/zz/weather_data.py >/dev/null 2>&1 &
     procd_open_instance
 
-    if ! grep -q "ImmortalWrt" /etc/openwrt_release 2>/dev/null; then
-        if [ -c /dev/fb1 ]; then
-            procd_set_param env LV_LINUX_FBDEV_DEVICE=/dev/fb1
-        fi
-    fi
+    procd_set_param env ZZ_ROT=3
     procd_set_param command "$PROG"
     procd_set_param respawn 3600 5 5
     procd_set_param stdout 1

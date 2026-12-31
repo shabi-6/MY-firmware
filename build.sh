@@ -66,14 +66,17 @@ mkdir -p immortalwrt/files/lib/wifi
 cp immortalwrt/package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc immortalwrt/files/lib/wifi/mac80211.uc
 sed -i 's/const bands_order = \[ "60G", "6G", "5G", "2G" \];/const bands_order = [ "2G", "5G", "6G", "60G" ];/' immortalwrt/files/lib/wifi/mac80211.uc
 grep -Fq 'const bands_order = [ "2G", "5G", "6G", "60G" ];' immortalwrt/files/lib/wifi/mac80211.uc || { echo "::error::mac80211 bands_order sed改写失败"; exit 1; }
-# 版本号按构建日期
+# 版本号与Release tag日期同源（构建开始日，Asia/Shanghai）：
+# 跨午夜构建时版本名与tag不再差一天（2026-12-31 build-261231显示MY-261230）
+VERSION_DATE=$(TZ=Asia/Shanghai date +%y%m%d)
 cat > immortalwrt/files/etc/uci-defaults/zzzz-version <<EOF2
 #!/bin/sh
 sed -i "/^ZZ_DISTRIB_/d" /etc/openwrt_release
 sed -i "1i ZZ_DISTRIB_NAME='MY固件 for XGPv3'" /etc/openwrt_release
-sed -i "2i ZZ_DISTRIB_VERSION='MY-$(date +%y%m%d)'" /etc/openwrt_release
+sed -i "2i ZZ_DISTRIB_VERSION='MY-$VERSION_DATE'" /etc/openwrt_release
 /bin/sync
 EOF2
+grep -Fq "MY-$VERSION_DATE" immortalwrt/files/etc/uci-defaults/zzzz-version || { echo "::error::版本号生成失败"; exit 1; }
 chmod +x immortalwrt/files/etc/uci-defaults/zzzz-version
 cp 999-add-TD-TECH-option-id.patch immortalwrt/target/linux/rockchip/patches-6.12/999-add-TD-TECH-option-id.patch
 cd immortalwrt && make defconfig
@@ -120,6 +123,13 @@ ROOTFS=$(ls -d immortalwrt/build_dir/target-*/root-* 2>/dev/null | head -1)
 for f in etc/sysupgrade.conf etc/board.d/99-zz etc/uci-defaults/01-install-lucky-mt5700d etc/uci-defaults/40-preserve-root-passwd etc/uci-defaults/50-passwall-clash-api etc/uci-defaults/60-my-hardening etc/uci-defaults/zzzz-version usr/share/my-firmware/mt5700d.gz.b64 usr/share/my-firmware/lucky.gz.b64.00 usr/share/rpcd/ucode/mt5700.uc usr/share/rpcd/acl.d/xgp-app.json www/cgi-bin/cat-status www/cgi-bin/cat-proxy www/cgi-bin/node-switch www/luci-static/maofan/mwrt-catcage.js www/luci-static/maofan/cascade.css www/luci-static/resources/maofan/dashboard.js www/luci-static/resources/view/maofan/overview.js usr/share/ucode/luci/template/themes/maofan/footer.ut usr/share/maofan/collector.uc etc/config/maofan etc/init.d/maofan-collector etc/init.d/zz_xgp_screen etc/init.d/screen_data_loop usr/zz/screen_data.py usr/zz/weather_data.py usr/share/my-firmware/zz_xgp_screen.gz.b64.00 usr/share/my-firmware/maofan-stun.gz.b64.00 etc/uci-defaults/02-install-screen-maofan-bin lib/wifi/mac80211.uc usr/zz/fanctl.sh etc/init.d/fanctl etc/fanctl.conf www/cgi-bin/fan-state www/cgi-bin/fan-set www/cgi-bin/at-ws-info www/cat.html usr/local/bin/logsnap.sh etc/crontabs/root usr/zz/bootdnslog.sh usr/zz/dns_guard.sh usr/bin/watchcat.sh www/luci-static/resources/view/watchcat.js www/luci-static/resources/view/lucky/index.js usr/share/luci/menu.d/luci-app-mt5700.json usr/share/my-firmware/mt5700d-pages.gz.b64.00 etc/uci-defaults/03-install-mt5700d-pages usr/share/my-firmware/frpc.gz.b64.00 etc/uci-defaults/04-install-frpc usr/local/bin/monitor_loop.sh usr/local/bin/wifi_notify.sh usr/local/bin/wpush.sh usr/zz/authproxy.py usr/zz/basic_gw.py usr/zz/tunnel_guard.sh etc/init.d/monitor_loop etc/init.d/frpc2 etc/init.d/dns2tun; do
   [ -s "$ROOTFS/$f" ] || { echo "::error::预置未进rootfs: $f"; exit 1; }
 done
+grep -Fq "MY-$VERSION_DATE" "$ROOTFS/etc/uci-defaults/zzzz-version" || { echo "::error::成品版本号与tag日期不一致"; exit 1; }
+grep -Fq "MT5700Mv6" "$ROOTFS/etc/uci-defaults/60-my-hardening" || { echo "::error::LAN IPv6 ip6class修复不在成品"; exit 1; }
+grep -Fq "rm -f /etc/config/mwan3" "$ROOTFS/etc/uci-defaults/60-my-hardening" || { echo "::error::mwan3死config清理不在成品"; exit 1; }
+[ -s "$ROOTFS/etc/uci-defaults/62-appfilter-defaults" ] || { echo "::error::appfilter默认键修复不在成品"; exit 1; }
+grep -Fq 'passwall.@global[0].enabled' "$ROOTFS/etc/init.d/dns2tun" || { echo "::error::dns2tun门控不在成品"; exit 1; }
+grep -Fq 'pw_on()' "$ROOTFS/usr/zz/tunnel_guard.sh" || { echo "::error::tunnel_guard门控不在成品（crond周期重启）"; exit 1; }
+grep -Fq 'ZZ_ROT=3' "$ROOTFS/etc/init.d/zz_xgp_screen" || { echo "::error::小屏方向修复不在成品"; exit 1; }
 cmp files/etc/sysupgrade.conf "$ROOTFS/etc/sysupgrade.conf"
 cmp files/www/cgi-bin/cat-status "$ROOTFS/www/cgi-bin/cat-status"
 grep -Fq -- '--max-time 8' "$ROOTFS/www/cgi-bin/cat-status" || { echo "::error::cat-status延迟修复不在成品"; exit 1; }
@@ -149,5 +159,5 @@ fi
 [ -s "$ROOTFS/www/luci-static/resources/maofan/dashboard.js" ] || { echo "::error::maofan dashboard缺失"; exit 1; }
 grep -Fq 'maofan/overview' "$ROOTFS/usr/share/luci/menu.d/zzz-luci-app-maofan.json" || { echo "::error::maofan菜单未指向overview"; exit 1; }
 echo "artifact verify OK: size=$IMG_SIZE pkgs=$PKG_COUNT keep=$KEEP_COUNT rootfs=$ROOTFS"
-tag="build-$(date +%y%m%d-%H%M%S)"
+tag="build-$VERSION_DATE-$(TZ=Asia/Shanghai date +%H%M%S)"
 gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 $APP_TAG Release。构建提交 ${GITHUB_SHA:-unknown}。"

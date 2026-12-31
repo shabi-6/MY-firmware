@@ -7,4 +7,19 @@ done
 # PassWall starts it itself when balancing is enabled.
 [ -x /etc/init.d/haproxy ] && /etc/init.d/haproxy disable 2>/dev/null
 # 9090 patch is re-applied by 50-passwall-clash-api on each sysupgrade first boot; PassWall in-place upgrade still needs re-run (recorded)
+# LAN IPv6: mt5700d auto-creates MT5700Mv6 and the carrier delegates only
+# a /64; default lan ip6class lacked MT5700Mv6 and ip6assign=60, so the
+# prefix was never claimed and LAN got no global IPv6 (2026-12-31).
+# Idempotent; only fixes the shipped defaults, leaves user values alone.
+if uci -q get network.lan >/dev/null; then
+	case " $(uci -q get network.lan.ip6class) " in
+		*" MT5700Mv6 "*) ;;
+		*) uci add_list network.lan.ip6class='MT5700Mv6' ;;
+	esac
+	[ "$(uci -q get network.lan.ip6assign)" = "60" ] && uci set network.lan.ip6assign='64'
+	uci commit network
+fi
+# mwan3 package removed 2026-12-30; keep-config flash still carries its
+# dead config. Remove only when the package/init is really absent.
+[ -x /etc/init.d/mwan3 ] || rm -f /etc/config/mwan3
 exit $rc

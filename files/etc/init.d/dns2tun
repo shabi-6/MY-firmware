@@ -2,11 +2,18 @@
 START=98
 STOP=05
 USE_PROCD=1
+# dns2socks 上游是 PassWall 的 sing-box socks 1070，消费者是 smartdns
+# 国外组 7913。PassWall 禁用时不启动（空转且查询必失败）；按 uci
+# 意图门控而非 1070 端口：开机时 PassWall 有 start_delay，1070
+# 必然未就绪，端口门控会让个人配置下 dns2tun 永不启动断 DNS 链。
 start_service() {
+  [ "$(uci -q get passwall.@global[0].enabled)" = "1" ] || return 0
   procd_open_instance
-  procd_set_param command /usr/bin/dns2socks  127.0.0.1:1070 1.1.1.1:53 127.0.0.1:7913
+  procd_set_param command /usr/bin/dns2socks 127.0.0.1:1070 1.1.1.1:53 127.0.0.1:7913
   procd_set_param respawn 3600 5 5
   procd_set_param stdout 0
   procd_set_param stderr 0
   procd_close_instance
 }
+reload_service() { restart; }
+service_triggers() { procd_add_reload_trigger passwall; }

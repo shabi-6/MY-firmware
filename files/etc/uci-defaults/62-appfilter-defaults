@@ -1,0 +1,10 @@
+#!/bin/sh
+# Shipped appfilter default config lacks user_mode/app_filter_mode;
+# oaf_rule writes empty user_mode to /proc/sys/oaf/user_mode and runs
+# uci get without -q, logging write error + Entry not found at boot
+# (2026-12-31). Fill only missing keys, never override user config.
+[ -f /etc/config/appfilter ] || exit 0
+[ -n "$(uci -q get appfilter.global.user_mode)" ] || uci set appfilter.global.user_mode='0'
+[ -n "$(uci -q get appfilter.global.app_filter_mode)" ] || uci set appfilter.global.app_filter_mode='0'
+uci commit appfilter
+exit 0

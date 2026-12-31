@@ -5,7 +5,7 @@
 is_first_boot=$(uci -q get zz_config.@status[0].first_boot)
 if [ "${is_first_boot:-0}" = "1" ]; then
 uci -q del dhcp.lan.ra_slaac
-for c in mpcie1v6 mpcie2v6 wwanv6 wan6; do
+for c in mpcie1v6 mpcie2v6 wwanv6 wan6 MT5700Mv6; do
 	case " $(uci -q get network.lan.ip6class) " in
 		*" $c "*) ;;
 		*) uci add_list network.lan.ip6class="$c" ;;

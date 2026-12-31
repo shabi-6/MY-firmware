@@ -10,13 +10,26 @@ tunup(){ netstat -tn 2>/dev/null | awk '$5 ~ ":7000$" && $6 == "ESTABLISHED" {n+
 
 # 1) 进程级
 pgrep -f frpc2.toml >/dev/null || { /etc/init.d/frpc2 start >/dev/null 2>&1; say "GUARD: frpc2(AFRP) 不在，已拉起"; }
-pgrep -f dns2socks >/dev/null || { /etc/init.d/dns2tun restart >/dev/null 2>&1; say "GUARD: dns2socks 不在，已重启"; }
+# 按 uci 意图门控：服务被配置禁用时端口必然缺失，不能误判故障无限重启
+# （2026-12-31：PassWall 禁用时每2分钟 restart，连带 crond 每周期重启两次）
+pw_on(){ [ "$(uci -q get passwall.@global[0].enabled)" = "1" ]; }
+if pw_on; then
+    pgrep -f dns2socks >/dev/null || { /etc/init.d/dns2tun restart >/dev/null 2>&1; say "GUARD: dns2socks 不在，已重启"; }
+fi
 
-# 2) 端口级
-netstat -lnt 2>/dev/null | grep -q ':6053 ' || { /etc/init.d/smartdns restart >/dev/null 2>&1; say "GUARD: 6053 未监听，已重启 smartdns"; }
-netstat -lnt 2>/dev/null | grep -q ':5333 ' || { /etc/init.d/adguardhome restart >/dev/null 2>&1; say "GUARD: 5333 未监听，已重启 AdGuard"; }
-netstat -lnt 2>/dev/null | grep -q ':15353 ' || { /etc/init.d/passwall restart >/dev/null 2>&1; say "GUARD: 15353 未监听，已重启 passwall"; }
-netstat -lnt 2>/dev/null | grep -q ':8082 ' || { /etc/init.d/authproxy restart >/dev/null 2>&1; say "GUARD: 8082(authproxy) 未监听，已重启"; }
+# 2) 端口级（仅守护已启用的服务）
+if [ "$(uci -q get smartdns.@smartdns[0].enabled)" = "1" ]; then
+    netstat -lnt 2>/dev/null | grep -q ':6053 ' || { /etc/init.d/smartdns restart >/dev/null 2>&1; say "GUARD: 6053 未监听，已重启 smartdns"; }
+fi
+if [ "$(uci -q get adguardhome.config.enabled)" = "1" ]; then
+    netstat -lnt 2>/dev/null | grep -q ':5333 ' || { /etc/init.d/adguardhome restart >/dev/null 2>&1; say "GUARD: 5333 未监听，已重启 AdGuard"; }
+fi
+if pw_on; then
+    netstat -lnt 2>/dev/null | grep -q ':15353 ' || { /etc/init.d/passwall restart >/dev/null 2>&1; say "GUARD: 15353 未监听，已重启 passwall"; }
+fi
+if [ -f /usr/zz/authproxy.conf ]; then
+    netstat -lnt 2>/dev/null | grep -q ':8082 ' || { /etc/init.d/authproxy restart >/dev/null 2>&1; say "GUARD: 8082(authproxy) 未监听，已重启"; }
+fi
 
 # 3) 隧道连通性（每 10 分钟，只看控制通道，不额外建连接）
 T=$(date +%s)
