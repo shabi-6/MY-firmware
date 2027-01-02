@@ -1,0 +1,70 @@
+#!/bin/sh
+# Guest WiFi info for the companion app (preset 2027-01-02).
+# Requires a LuCI backend login session (sysauth cookie); additionally
+# restricted by source: localhost / LAN only. Guest-zone and WAN input
+# to port 80 are already rejected by fw4; this is defence in depth so
+# guest clients can never read or rotate the guest password.
+. /usr/lib/my-firmware/cgi-auth.sh
+my_cgi_require_auth || exit 0
+
+lan_ip=$(uci -q get network.lan.ipaddr)
+lan_ip=${lan_ip%%/*}
+lan_prefix=${lan_ip%.*}
+case "$REMOTE_ADDR" in
+	""|127.0.0.1|::1) ;;
+	*:*) ;; # IPv6: guest zone has IPv6 off, WAN input is fw4-rejected; session still required above
+	192.168.2.*)
+		# guest subnet: never allowed, even with a session
+		echo "Status: 403 Forbidden"
+		echo "Content-Type: application/json"
+		echo "Cache-Control: no-store"
+		echo
+		echo '{"error":"forbidden"}'
+		exit 0
+		;;
+	"$lan_prefix".*) ;;
+	*)
+		echo "Status: 403 Forbidden"
+		echo "Content-Type: application/json"
+		echo "Cache-Control: no-store"
+		echo
+		echo '{"error":"forbidden"}'
+		exit 0
+		;;
+esac
+
+STATE=/root/guest-wifi.json
+case "$QUERY_STRING" in
+	*action=rotate*)
+		if ! /usr/lib/my-firmware/guest-rotate.sh --force >/dev/null 2>&1; then
+			echo "Status: 500 Internal Server Error"
+			echo "Content-Type: application/json"
+			echo "Cache-Control: no-store"
+			echo
+			echo '{"error":"rotate_failed"}'
+			exit 0
+		fi
+		;;
+esac
+
+if [ ! -f "$STATE" ]; then
+	# Record existing key/SSID without rotating (restored config).
+	/usr/lib/my-firmware/guest-rotate.sh --init >/dev/null 2>&1
+fi
+
+ssid=$(sed -n 's/.*"ssid"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null | head -n 1)
+pass=$(sed -n 's/.*"password"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null | head -n 1)
+expires=$(sed -n 's/.*"expires_at"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$STATE" 2>/dev/null | head -n 1)
+[ -n "$ssid" ] || ssid=$(uci -q get wireless.guest.ssid)
+[ -n "$ssid" ] || ssid=MY-guest
+[ -n "$expires" ] || expires=0
+now=$(date +%s)
+remaining=$((expires - now))
+[ "$remaining" -lt 0 ] && remaining=0
+esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+
+echo "Content-Type: application/json"
+echo "Cache-Control: no-store"
+echo
+printf '{"ssid":"%s","password":"%s","expires_at":%s,"remaining_sec":%s}\n' \
+	"$(esc "$ssid")" "$(esc "$pass")" "$expires" "$remaining"

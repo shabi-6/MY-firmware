@@ -4,4 +4,26 @@
 PROG=/usr/bin/mt5700d
 [ -x "$PROG" ] || exit 0
 ( "$PROG" --hotplug-usb ) >/dev/null 2>&1 &
+
+# AT by-id 开机竞态根治（2027-01-01 实证）：开机时 sync_serial_by_id 可能在
+# ttyUSB 枚举前跑完，/dev/serial/by-id 未建且之后无人补 sync，custom 路径
+# 永久不存在、AT 通道断。每次 USB/tty 事件都补触发 sync 并重试到 custom
+# 路径（或任一 by-id 链接）出现为止；锁防并发重入。
+(
+	lock=/tmp/.mt5700-sync.lock
+	mkdir "$lock" 2>/dev/null || exit 0
+	trap 'rmdir "$lock" 2>/dev/null' EXIT
+	i=0
+	while [ "$i" -lt 15 ]; do
+		/etc/init.d/mt5700d sync_serial_by_id >/dev/null 2>&1
+		if [ "$(uci -q get mt5700d.config.serial_port)" = "custom" ]; then
+			custom=$(uci -q get mt5700d.config.serial_port_custom)
+			[ -n "$custom" ] && [ -c "$custom" ] && break
+		else
+			ls /dev/serial/by-id/usb-* >/dev/null 2>&1 && break
+		fi
+		i=$((i + 1))
+		sleep 2
+	done
+) >/dev/null 2>&1 &
 exit 0

@@ -1,0 +1,130 @@
+#!/bin/sh
+# Guest WiFi preset, default ON (2027-01-02): fresh installs get an
+# isolated 5G guest network MY-guest on 192.168.2.0/24, WAN-only
+# forwarding, client isolation, DHCP .100-.249, DNS 192.168.2.1,
+# IPv6 off, PassWall bypass, random per-device 12-char password
+# rotated every 5 days at 02:00 (cron + guest-rotate.sh).
+#
+# Idempotent / non-destructive: every section is created only when
+# missing. A restored personal guest config (own SSID/password/expiry)
+# is never overwritten.
+rc=0
+
+# --- network: br-guest + static 192.168.2.1/24, IPv6 off ---
+if ! uci -q get network.guest_dev >/dev/null; then
+	uci set network.guest_dev=device
+	uci set network.guest_dev.name='br-guest'
+	uci set network.guest_dev.type='bridge'
+fi
+if ! uci -q get network.guest >/dev/null; then
+	uci set network.guest=interface
+	uci set network.guest.device='br-guest'
+	uci set network.guest.proto='static'
+	uci set network.guest.ipaddr='192.168.2.1/24'
+	uci set network.guest.ipv6='0'
+fi
+uci commit network || rc=1
+
+# --- wireless: 5G radio, isolated AP, random password ---
+if ! uci -q get wireless.guest >/dev/null; then
+	radio=""
+	for r in radio0 radio1 radio2; do
+		if [ "$(uci -q get wireless.$r.band)" = "5g" ]; then
+			radio=$r
+			break
+		fi
+	done
+	[ -n "$radio" ] || radio=radio1
+	pass=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 12)
+	if [ "${#pass}" = "12" ]; then
+		uci set wireless.guest=wifi-iface
+		uci set wireless.guest.device="$radio"
+		uci set wireless.guest.network='guest'
+		uci set wireless.guest.mode='ap'
+		uci set wireless.guest.ssid='MY-guest'
+		uci set wireless.guest.encryption='psk2+ccmp'
+		uci set wireless.guest.key="$pass"
+		uci set wireless.guest.isolate='1'
+		uci set wireless.guest.disabled='0'
+		uci commit wireless || rc=1
+	else
+		logger -t my-firmware "guest-wifi: random password generation failed"
+		rc=1
+	fi
+fi
+
+# --- firewall: guest zone, WAN only, LAN blocked, DHCP/DNS input ---
+if ! uci -q get firewall.guest_zone >/dev/null; then
+	uci set firewall.guest_zone=zone
+	uci set firewall.guest_zone.name='guest'
+	uci set firewall.guest_zone.network='guest'
+	uci set firewall.guest_zone.input='REJECT'
+	uci set firewall.guest_zone.output='ACCEPT'
+	uci set firewall.guest_zone.forward='REJECT'
+fi
+if ! uci -q get firewall.guest_to_wan >/dev/null; then
+	uci set firewall.guest_to_wan=forwarding
+	uci set firewall.guest_to_wan.src='guest'
+	uci set firewall.guest_to_wan.dest='wan'
+fi
+if ! uci -q get firewall.guest_block_lan >/dev/null; then
+	uci set firewall.guest_block_lan=rule
+	uci set firewall.guest_block_lan.name='Block-Guest-to-LAN'
+	uci set firewall.guest_block_lan.src='guest'
+	uci set firewall.guest_block_lan.dest='lan'
+	uci set firewall.guest_block_lan.target='REJECT'
+	uci set firewall.guest_block_lan.family='ipv4'
+	uci set firewall.guest_block_lan.proto='all'
+fi
+if ! uci -q get firewall.guest_allow_dhcp >/dev/null; then
+	uci set firewall.guest_allow_dhcp=rule
+	uci set firewall.guest_allow_dhcp.name='Allow-Guest-DHCP'
+	uci set firewall.guest_allow_dhcp.src='guest'
+	uci set firewall.guest_allow_dhcp.proto='udp'
+	uci set firewall.guest_allow_dhcp.dest_port='67'
+	uci set firewall.guest_allow_dhcp.target='ACCEPT'
+	uci set firewall.guest_allow_dhcp.family='ipv4'
+fi
+if ! uci -q get firewall.guest_allow_dns >/dev/null; then
+	uci set firewall.guest_allow_dns=rule
+	uci set firewall.guest_allow_dns.name='Allow-Guest-DNS'
+	uci set firewall.guest_allow_dns.src='guest'
+	uci set firewall.guest_allow_dns.proto='tcp udp'
+	uci set firewall.guest_allow_dns.dest_port='53'
+	uci set firewall.guest_allow_dns.target='ACCEPT'
+	uci set firewall.guest_allow_dns.family='ipv4'
+fi
+if ! uci -q get firewall.guest_bypass >/dev/null; then
+	uci set firewall.guest_bypass=include
+	uci set firewall.guest_bypass.type='script'
+	uci set firewall.guest_bypass.path='/usr/lib/my-firmware/guest-bypass.sh'
+	uci set firewall.guest_bypass.fw4_compatible='1'
+	uci set firewall.guest_bypass.enabled='1'
+fi
+uci commit firewall || rc=1
+
+# --- DHCP: .100-.249, DNS = router guest address, no IPv6 ---
+if ! uci -q get dhcp.guest >/dev/null; then
+	uci set dhcp.guest=dhcp
+	uci set dhcp.guest.interface='guest'
+	uci set dhcp.guest.start='100'
+	uci set dhcp.guest.limit='150'
+	uci set dhcp.guest.leasetime='12h'
+	uci set dhcp.guest.dhcpv4='server'
+	uci set dhcp.guest.dhcpv6='disabled'
+	uci set dhcp.guest.ra='disabled'
+	uci set dhcp.guest.dns='192.168.2.1'
+	uci commit dhcp || rc=1
+fi
+
+# --- cron: daily 02:00, script judges the 5-day expiry ---
+mkdir -p /etc/crontabs
+if ! grep -q 'guest-rotate' /etc/crontabs/root 2>/dev/null; then
+	echo '0 2 * * * /usr/lib/my-firmware/guest-rotate.sh >/dev/null 2>&1' >> /etc/crontabs/root || rc=1
+fi
+
+# --- state file: record existing SSID/key/expiry, never rotate here ---
+chmod 755 /usr/lib/my-firmware/guest-rotate.sh /usr/lib/my-firmware/guest-bypass.sh 2>/dev/null
+/usr/lib/my-firmware/guest-rotate.sh --init >/dev/null 2>&1 || rc=1
+
+exit $rc

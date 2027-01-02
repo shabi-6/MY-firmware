@@ -9,7 +9,7 @@ FEED_ROUTING=373928afa46e63cbe273d037397b7ba52a47fb23
 FEED_TELEPHONY=c58ec5a6703966dcccb53d0919698c8aba3a9ef5
 FEED_VIDEO=7a151c415af6b67f6715af2fdd2ef00179eaf1fb
 # 配套App当前Release tag，App发新版只改这里（README下载段同步改）
-APP_TAG=app-v3.3
+APP_TAG=app-v3.7
 FEED_ISTORE=326d21c5a9246f7828db4314349fb2483faf10b0
 set -Eeux
 trap 'echo "::error::FAILED at line $LINENO: $BASH_COMMAND"' ERR
@@ -120,7 +120,7 @@ for p in qmodem luci-app-qmodem luci-app-openclash luci-app-bandix bandix luci-a
 done
 ROOTFS=$(ls -d immortalwrt/build_dir/target-*/root-* 2>/dev/null | head -1)
 [ -n "$ROOTFS" ] && [ -d "$ROOTFS" ] || { echo "::error::找不到rootfs目录"; exit 1; }
-for f in etc/sysupgrade.conf etc/board.d/99-zz etc/uci-defaults/01-install-lucky-mt5700d etc/uci-defaults/40-preserve-root-passwd etc/uci-defaults/50-passwall-clash-api etc/uci-defaults/60-my-hardening etc/uci-defaults/zzzz-version usr/share/my-firmware/mt5700d.gz.b64 usr/share/my-firmware/lucky.gz.b64.00 usr/share/rpcd/ucode/mt5700.uc usr/share/rpcd/acl.d/xgp-app.json www/cgi-bin/cat-status www/cgi-bin/cat-proxy www/cgi-bin/node-switch www/luci-static/maofan/mwrt-catcage.js www/luci-static/maofan/cascade.css www/luci-static/resources/maofan/dashboard.js www/luci-static/resources/view/maofan/overview.js usr/share/ucode/luci/template/themes/maofan/footer.ut usr/share/maofan/collector.uc etc/config/maofan etc/init.d/maofan-collector etc/init.d/zz_xgp_screen etc/init.d/screen_data_loop usr/zz/screen_data.py usr/zz/weather_data.py usr/share/my-firmware/zz_xgp_screen.gz.b64.00 usr/share/my-firmware/maofan-stun.gz.b64.00 etc/uci-defaults/02-install-screen-maofan-bin lib/wifi/mac80211.uc usr/zz/fanctl.sh etc/init.d/fanctl etc/fanctl.conf www/cgi-bin/fan-state www/cgi-bin/fan-set www/cgi-bin/at-ws-info www/cat.html usr/local/bin/logsnap.sh etc/crontabs/root usr/zz/bootdnslog.sh usr/zz/dns_guard.sh usr/bin/watchcat.sh www/luci-static/resources/view/watchcat.js www/luci-static/resources/view/lucky/index.js usr/share/luci/menu.d/luci-app-mt5700.json usr/share/my-firmware/mt5700d-pages.gz.b64.00 etc/uci-defaults/03-install-mt5700d-pages usr/share/my-firmware/frpc.gz.b64.00 etc/uci-defaults/04-install-frpc usr/local/bin/monitor_loop.sh usr/local/bin/wifi_notify.sh usr/local/bin/wpush.sh usr/zz/authproxy.py usr/zz/basic_gw.py usr/zz/tunnel_guard.sh etc/init.d/monitor_loop etc/init.d/frpc2 etc/init.d/dns2tun; do
+for f in etc/sysupgrade.conf etc/board.d/99-zz etc/uci-defaults/01-install-lucky-mt5700d etc/uci-defaults/40-preserve-root-passwd etc/uci-defaults/50-passwall-clash-api etc/uci-defaults/60-my-hardening etc/uci-defaults/zzzz-version usr/share/my-firmware/mt5700d.gz.b64 usr/share/my-firmware/lucky.gz.b64.00 usr/share/rpcd/ucode/mt5700.uc usr/share/rpcd/acl.d/xgp-app.json www/cgi-bin/cat-status www/cgi-bin/cat-proxy www/cgi-bin/node-switch www/luci-static/maofan/mwrt-catcage.js www/luci-static/maofan/cascade.css www/luci-static/resources/maofan/dashboard.js www/luci-static/resources/view/maofan/overview.js usr/share/ucode/luci/template/themes/maofan/footer.ut usr/share/maofan/collector.uc etc/config/maofan etc/init.d/maofan-collector etc/init.d/zz_xgp_screen etc/init.d/screen_data_loop usr/zz/screen_data.py usr/zz/weather_data.py usr/share/my-firmware/zz_xgp_screen.gz.b64.00 usr/share/my-firmware/maofan-stun.gz.b64.00 etc/uci-defaults/02-install-screen-maofan-bin lib/wifi/mac80211.uc usr/zz/fanctl.sh etc/init.d/fanctl etc/fanctl.conf www/cgi-bin/fan-state www/cgi-bin/fan-set www/cgi-bin/at-ws-info www/cat.html usr/local/bin/logsnap.sh etc/crontabs/root usr/zz/bootdnslog.sh usr/zz/dns_guard.sh usr/bin/watchcat.sh www/luci-static/resources/view/watchcat.js www/luci-static/resources/view/lucky/index.js usr/share/luci/menu.d/luci-app-mt5700.json usr/share/my-firmware/mt5700d-pages.gz.b64.00 etc/uci-defaults/03-install-mt5700d-pages usr/share/my-firmware/frpc.gz.b64.00 etc/uci-defaults/04-install-frpc usr/local/bin/monitor_loop.sh usr/local/bin/wifi_notify.sh usr/local/bin/wpush.sh usr/zz/authproxy.py usr/zz/basic_gw.py usr/zz/tunnel_guard.sh etc/init.d/monitor_loop etc/init.d/frpc2 etc/init.d/dns2tun www/cgi-bin/at-log-clear www/cgi-bin/clash-stats www/cgi-bin/fan-set www/cgi-bin/guest-wifi www/cgi-bin/screen-frame usr/lib/my-firmware/cgi-auth.sh usr/lib/my-firmware/guest-rotate.sh usr/lib/my-firmware/guest-bypass.sh etc/uci-defaults/63-guest-wifi etc/uci-defaults/64-mt5700d-auth-key; do
   [ -s "$ROOTFS/$f" ] || { echo "::error::预置未进rootfs: $f"; exit 1; }
 done
 grep -Fq "MY-$VERSION_DATE" "$ROOTFS/etc/uci-defaults/zzzz-version" || { echo "::error::成品版本号与tag日期不一致"; exit 1; }
@@ -158,6 +158,54 @@ fi
 [ -s "$ROOTFS/www/luci-static/resources/view/maofan/overview.js" ] || { echo "::error::maofan overview view缺失"; exit 1; }
 [ -s "$ROOTFS/www/luci-static/resources/maofan/dashboard.js" ] || { echo "::error::maofan dashboard缺失"; exit 1; }
 grep -Fq 'maofan/overview' "$ROOTFS/usr/share/luci/menu.d/zzz-luci-app-maofan.json" || { echo "::error::maofan菜单未指向overview"; exit 1; }
+# 2027-01-02 安全/访客预置断言：CGI全带登录验证、访客默认开、8765钥匙、DNS劫持关、AT竞态重试
+for cgi in at-log-clear at-ws-info cat-proxy cat-status clash-stats fan-set fan-state guest-wifi node-switch screen-frame; do
+  grep -Fq 'cgi-auth' "$ROOTFS/www/cgi-bin/$cgi" || { echo "::error::CGI未带登录验证: $cgi"; exit 1; }
+done
+grep -Fq 'session access' "$ROOTFS/usr/lib/my-firmware/cgi-auth.sh" || { echo "::error::cgi-auth session校验不在成品"; exit 1; }
+grep -Fq "ssid='MY-guest'" "$ROOTFS/etc/uci-defaults/63-guest-wifi" || { echo "::error::访客SSID预置不在成品"; exit 1; }
+grep -Fq "192.168.2.1/24" "$ROOTFS/etc/uci-defaults/63-guest-wifi" || { echo "::error::访客网段预置不在成品"; exit 1; }
+grep -Fq "isolate='1'" "$ROOTFS/etc/uci-defaults/63-guest-wifi" || { echo "::error::访客客户端隔离不在成品"; exit 1; }
+grep -Fq 'guest-rotate' "$ROOTFS/etc/uci-defaults/63-guest-wifi" || { echo "::error::访客换密cron不在成品"; exit 1; }
+grep -Fq 'websocket_auth_key' "$ROOTFS/etc/uci-defaults/64-mt5700d-auth-key" || { echo "::error::mt5700d钥匙生成不在成品"; exit 1; }
+grep -Fq "dns_redirect='0'" "$ROOTFS/etc/uci-defaults/60-my-hardening" || { echo "::error::DNS53劫持默认关不在成品"; exit 1; }
+grep -Fq 'sync_serial_by_id' "$ROOTFS/etc/hotplug.d/usb/99-mt5700d" || { echo "::error::AT by-id hotplug补sync不在成品"; exit 1; }
+grep -Fq 'custom 串口路径' "$ROOTFS/etc/init.d/mt5700d" || { echo "::error::AT by-id开机重试不在成品"; exit 1; }
+for k in /root/guest-wifi.json /root/.mt5700d-auth-key; do
+  grep -Fxq "$k" "$ROOTFS/etc/sysupgrade.conf" || { echo "::error::keep清单缺: $k"; exit 1; }
+done
+if grep -Fxq '/www/cgi-bin/' "$ROOTFS/etc/sysupgrade.conf"; then echo "::error::keep清单带回旧CGI会覆盖登录验证"; exit 1; fi
 echo "artifact verify OK: size=$IMG_SIZE pkgs=$PKG_COUNT keep=$KEEP_COUNT rootfs=$ROOTFS"
 tag="build-$VERSION_DATE-$(TZ=Asia/Shanghai date +%H%M%S)"
-gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes "MY固件云编译产物。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。配套App见 $APP_TAG Release。构建提交 ${GITHUB_SHA:-unknown}。"
+# Release notes 模板（2027-01-02）：升级/修复/已知问题文案由协调者填写，
+# 可用环境变量 RELEASE_UPGRADE_NOTES / RELEASE_FIX_NOTES / RELEASE_KNOWN_ISSUES 注入。
+cat > release-notes.md <<EOF3
+MY固件 $tag。仅适配 NLnet XiGuaPi V3 (RK3568)，硬件不合适切勿强刷。首启请立即改默认密码。
+
+## 本版升级
+${RELEASE_UPGRADE_NOTES:-- 访客 WiFi 预置默认开：全新机 MY-guest（5G、隔离、只放行 WAN、直连不走代理、每 5 天凌晨 2 点随机换密、App 第一页二维码）
+- 全部 CGI 接口加 LuCI 后台登录凭证验证，未登录拒绝
+- mt5700d 8765 首启随机钥匙，页面/App/小屏自动带
+- 配套 App v3.7 同步发布}
+
+## 本版修复
+${RELEASE_FIX_NOTES:-- Lucky 默认 DNS 53 劫持改默认关
+- mt5700d AT by-id 开机竞态根治（hotplug 补 sync + 开机重试）
+- App 地图当前节点修复、家长控制列表修复、去掉写死的个人外网地址}
+
+## 已知问题
+${RELEASE_KNOWN_ISSUES:-- 旧 App 接口会被拒绝，须同步升级 v3.7
+- 访客换密时主 5G 客户端短暂断开重连
+- 全新刷访客广播/隔离、接口验证、8765 钥匙强制待真机验收}
+
+## 配套 App
+西瓜皮管家见 $APP_TAG Release。本版接口需后台登录凭证，旧 App 接口会被拒绝，请先装新 App 或与固件同步升级。
+
+## SHA256
+\`\`\`
+$(cat sha256sums.txt)
+\`\`\`
+
+构建提交 ${GITHUB_SHA:-unknown}。
+EOF3
+gh release create "$tag" "$IMG" "$MANIFEST" sha256sums.txt --title "MY固件 $tag" --notes-file release-notes.md

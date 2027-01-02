@@ -4,6 +4,17 @@
 # 组外节点延迟走 PassWall 自带 url_test_node。只输出备注名/协议/延迟。
 import json, os, subprocess, sys, urllib.parse, urllib.request
 
+def require_auth():
+    # LuCI sysauth session check via shared helper (2027-01-02)
+    r = subprocess.run(["/bin/sh", "/usr/lib/my-firmware/cgi-auth.sh", "--check"])
+    if r.returncode != 0:
+        print("Status: 401 Unauthorized")
+        print("Content-Type: application/json")
+        print("Cache-Control: no-store")
+        print()
+        print('{"error":"unauthorized"}')
+        raise SystemExit
+
 def uci_get(key):
     try:
         return subprocess.check_output(["uci", "-q", "get", key], text=True, timeout=5).strip()
@@ -114,6 +125,7 @@ def passwall_delay(sec):
     return None
 
 def main():
+    require_auth()
     qs = urllib.parse.parse_qs(os.environ.get("QUERY_STRING", ""))
     action = (qs.get("action") or [""])[0]
     print("Content-Type: application/json")

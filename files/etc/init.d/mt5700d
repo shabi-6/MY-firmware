@@ -624,6 +624,25 @@ mt5700d_post_start() {
 	#     保证后端首次读配置时链接已就绪。
 	sync_serial_by_id
 
+	# 1c) AT by-id 开机竞态根治（2027-01-01 实证）：serial_port=custom 时
+	#     若 custom 路径尚不存在（ttyUSB 未枚举完），后台重试 sync 直到
+	#     路径出现（最多约 60s），中途补一次驱动绑定；hotplug USB 事件
+	#     也会补触发 sync（hotplug.d/usb/99-mt5700d），两路兜底。本函数
+	#     本就在后台运行，等待不阻塞开机。
+	if [ "$(uci -q get mt5700d.config.serial_port)" = "custom" ]; then
+		local custom i=0
+		custom=$(uci -q get mt5700d.config.serial_port_custom)
+		while [ -n "$custom" ] && [ ! -c "$custom" ] && [ "$i" -lt 20 ]; do
+			sleep 3
+			[ "$i" = "4" ] && bind_modem_serial
+			sync_serial_by_id
+			i=$((i + 1))
+		done
+		if [ -n "$custom" ] && [ ! -c "$custom" ]; then
+			logger -t mt5700d "警告：custom 串口路径 $custom 等待 60s 仍不存在，AT 通道可能不可用（hotplug 将继续补 sync）"
+		fi
+	fi
+
 	# 2) 模组接口的启动对齐（见下方 ensure_modem_interface 注释）
 	ensure_modem_interface
 

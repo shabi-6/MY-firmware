@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
 import json, os, subprocess, urllib.parse
+def require_auth():
+    # LuCI sysauth session check via shared helper (2027-01-02)
+    r = subprocess.run(["/bin/sh", "/usr/lib/my-firmware/cgi-auth.sh", "--check"])
+    if r.returncode != 0:
+        print("Status: 401 Unauthorized")
+        print("Content-Type: application/json")
+        print("Cache-Control: no-store")
+        print()
+        print('{"error":"unauthorized"}')
+        raise SystemExit
+require_auth()
 qs = urllib.parse.parse_qs(os.environ.get("QUERY_STRING",""))
 node = (qs.get("node") or [""])[0]
 print("Content-Type: application/json\r\n")

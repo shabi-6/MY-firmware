@@ -1,4 +1,6 @@
 #!/bin/sh
+. /usr/lib/my-firmware/cgi-auth.sh
+my_cgi_require_auth || exit 0
 echo "Content-Type: application/json"
 echo "Cache-Control: no-store"
 echo ""

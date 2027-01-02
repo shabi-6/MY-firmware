@@ -1,11 +1,16 @@
 #!/bin/sh
-# 清空 AT WebServer 通知日志
+# 清空 AT WebServer 通知日志（写操作，需后台登录）
+. /usr/lib/my-firmware/cgi-auth.sh
+my_cgi_require_auth || exit 0
 
 echo "Content-Type: application/json"
 echo ""
 
 # 获取日志文件路径
-LOG_FILE=$(uci get at-webserver.config.log_file 2>/dev/null)
+LOG_FILE=$(uci -q get mt5700d.config.log_file)
+[ -n "$LOG_FILE" ] || LOG_FILE=$(uci -q get at-webserver.config.log_file)
+[ -n "$LOG_FILE" ] || LOG_FILE=/tmp/mt5700d-notifications.log
+case "$LOG_FILE" in /tmp/*|/var/log/*) ;; *) LOG_FILE="" ;; esac
 
 if [ -z "$LOG_FILE" ]; then
     echo '{"success": false, "error": "未配置日志文件"}'

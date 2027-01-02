@@ -1,0 +1,44 @@
+#!/bin/sh
+# mt5700d 8765 RPC auth key (2027-01-02): generate a random per-device
+# key on first boot so unauthenticated local requests to the backend
+# RPC are rejected. The key lives in UCI
+# mt5700d.config.websocket_auth_key; the rpcd ucode bridge
+# (usr/share/rpcd/ucode/mt5700.uc) reads it and injects
+# params.auth_key automatically, so the LuCI 5700 pages, the app and
+# the small screen (all via ubus mt5700) need no user input. A copy is
+# kept in /root/.mt5700d-auth-key (600) for keep-config/restore sync.
+#
+# Idempotent: an existing key (personal/restored config) is never
+# rotated; the file and UCI are only reconciled with each other.
+KEY_FILE=/root/.mt5700d-auth-key
+rc=0
+
+uci_key=$(uci -q get mt5700d.config.websocket_auth_key)
+file_key=""
+[ -f "$KEY_FILE" ] && file_key=$(cat "$KEY_FILE" 2>/dev/null)
+
+if [ -n "$uci_key" ]; then
+	key=$uci_key
+elif [ -n "$file_key" ]; then
+	key=$file_key
+	uci set mt5700d.config.websocket_auth_key="$key" || rc=1
+	uci commit mt5700d || rc=1
+else
+	key=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)
+	if [ "${#key}" = "32" ]; then
+		uci set mt5700d.config.websocket_auth_key="$key" || rc=1
+		uci commit mt5700d || rc=1
+	else
+		logger -t my-firmware "mt5700d auth key generation failed"
+		rc=1
+		key=""
+	fi
+fi
+
+if [ -n "$key" ]; then
+	umask 077
+	printf '%s\n' "$key" > "$KEY_FILE" || rc=1
+	chmod 600 "$KEY_FILE" || rc=1
+fi
+
+exit $rc

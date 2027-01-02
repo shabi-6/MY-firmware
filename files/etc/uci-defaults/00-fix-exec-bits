@@ -31,6 +31,10 @@ for f in \
 	/www/cgi-bin/fan-set \
 	/www/cgi-bin/at-ws-info \
 	/www/cgi-bin/at-log-clear \
+	/www/cgi-bin/guest-wifi \
+	/usr/lib/my-firmware/cgi-auth.sh \
+	/usr/lib/my-firmware/guest-rotate.sh \
+	/usr/lib/my-firmware/guest-bypass.sh \
 	/usr/local/bin/logsnap.sh \
 	/usr/local/bin/monitor_loop.sh \
 	/usr/local/bin/wifi_notify.sh \

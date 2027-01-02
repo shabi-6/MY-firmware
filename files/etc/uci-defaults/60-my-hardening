@@ -22,4 +22,12 @@ fi
 # mwan3 package removed 2026-12-30; keep-config flash still carries its
 # dead config. Remove only when the package/init is really absent.
 [ -x /etc/init.d/mwan3 ] || rm -f /etc/config/mwan3
+# DNS 53 redirect hijack default OFF (2027-01-01): fresh installs must
+# not silently force LAN clients' own DNS back to the router
+# (dns_redirect). A personal config restored after first boot
+# overwrites this, so existing setups are unaffected.
+if uci -q get dhcp.@dnsmasq[0] >/dev/null; then
+	uci set dhcp.@dnsmasq[0].dns_redirect='0' || rc=1
+	uci commit dhcp || rc=1
+fi
 exit $rc
