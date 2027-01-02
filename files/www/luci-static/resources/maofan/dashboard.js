@@ -30,8 +30,8 @@ if (!o || o.temp == null) return; temp = String(o.temp); duty = Number(o.duty ||
 wrap.onclick = function () { view = (view === 'temp') ? 'duty' : 'temp'; render(); }; modeBtn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); if (mode === 'auto') { mode = 'manual';
 slider.value = String(duty); sv.textContent = slider.value + '%'; setCmd('mode=manual&pct=' + slider.value); } else { mode = 'auto'; setCmd('mode=auto'); } render(); }; slider.oninput = function () {
 sv.textContent = slider.value + '%'; if (mode !== 'manual') return; if (sendTimer) window.clearTimeout(sendTimer); sendTimer = window.setTimeout(function () { setCmd('mode=manual&pct=' + slider.value); }, 300); };
-function setCmd(q) { lockUntil = Date.now() + 4000; var x = new XMLHttpRequest(); x.open('GET', '/cgi-bin/fan-set?' + q + '&_=' + Date.now(), true); x.send(); } function poll() { var x = new XMLHttpRequest();
-x.open('GET', '/cgi-bin/fan-state?_=' + Date.now(), true); x.onload = function () { try { apply(JSON.parse(x.responseText)); } catch (err) { window.__fanErr = String(err); } }; x.send(); }
+function setCmd(q) { lockUntil = Date.now() + 4000; var x = new XMLHttpRequest(); x.open('GET', '/cgi-bin/fan-set?' + q + '&_=' + Date.now(), true); try{x.setRequestHeader('X-Sysauth',(window.L&&L.env&&L.env.sessionid)||'');}catch(e){} x.send(); } function poll() { var x = new XMLHttpRequest();
+x.open('GET', '/cgi-bin/fan-state?_=' + Date.now(), true); try{x.setRequestHeader('X-Sysauth',(window.L&&L.env&&L.env.sessionid)||'');}catch(e){} x.onload = function () { try { apply(JSON.parse(x.responseText)); } catch (err) { window.__fanErr = String(err); } }; x.send(); }
 if (window.__mfFanTimer) window.clearInterval(window.__mfFanTimer); window.__mfFanTimer = window.setInterval(poll, 1500); poll(); window.__mfFanTile = tile; return tile; }
 
 var VERSION = '1.3.0';

@@ -1,4 +1,8 @@
 # xgp-parent: managed by 西瓜皮管家, do not edit
+# rate state: /etc/xgp-parent-rate.json (include in backup)
 chain xgp_parent_pre {
     type filter hook prerouting priority -300; policy accept;
+}
+chain xgp_parent_post {
+    type filter hook postrouting priority -300; policy accept;
 }

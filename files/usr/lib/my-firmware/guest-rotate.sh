@@ -83,9 +83,30 @@ uci set wireless.guest.key="$pass" || exit 1
 uci commit wireless || exit 1
 write_state "$pass" "$(guest_expires)" || exit 1
 
-radio=$(uci -q get wireless.guest.device)
-[ -n "$radio" ] || radio=radio1
-if ! wifi reload "$radio" >/dev/null 2>&1; then
-	wifi up "$radio" >/dev/null 2>&1 || exit 1
+# Apply to the guest BSS only: main WiFi clients must not drop.
+# Find guest ifname by SSID, set passphrase via hostapd_cli, reload
+# that BSS, deauthenticate current guest stations (old key invalid).
+guest_if=""
+for dev in $(iw dev 2>/dev/null | awk '$1=="Interface"{print $2}'); do
+	cur=$(iw dev "$dev" info 2>/dev/null | awk '$1=="ssid"{$1="";sub(/^ /,"");print}')
+	[ "$cur" = "$ssid" ] && { guest_if=$dev; break; }
+done
+applied=0
+if [ -n "$guest_if" ] && command -v hostapd_cli >/dev/null 2>&1; then
+	if hostapd_cli -i "$guest_if" set wpa_passphrase "$pass" >/dev/null 2>&1; then
+		hostapd_cli -i "$guest_if" reload >/dev/null 2>&1 || \
+			ubus call "hostapd.$guest_if" reload >/dev/null 2>&1
+		for sta in $(iw dev "$guest_if" station dump 2>/dev/null | awk '$1=="Station"{print $2}'); do
+			hostapd_cli -i "$guest_if" deauthenticate "$sta" >/dev/null 2>&1
+		done
+		applied=1
+	fi
+fi
+if [ "$applied" != "1" ]; then
+	# Fallback only when hostapd path unavailable: whole-radio reload
+	# (main WiFi drops briefly) beats keeping the old guest password.
+	radio=$(uci -q get wireless.guest.device)
+	[ -n "$radio" ] || radio=radio1
+	wifi reload "$radio" >/dev/null 2>&1 || wifi up "$radio" >/dev/null 2>&1 || exit 1
 fi
 exit 0

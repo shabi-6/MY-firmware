@@ -32,6 +32,7 @@ for f in \
 	/www/cgi-bin/at-ws-info \
 	/www/cgi-bin/at-log-clear \
 	/www/cgi-bin/guest-wifi \
+	/www/cgi-bin/parental-rate \
 	/usr/lib/my-firmware/cgi-auth.sh \
 	/usr/lib/my-firmware/guest-rotate.sh \
 	/usr/lib/my-firmware/guest-bypass.sh \

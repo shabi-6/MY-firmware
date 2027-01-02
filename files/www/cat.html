@@ -68,7 +68,7 @@ return(d?d+' 天 ':'')+h+' 小时 '+m+' 分'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function load(){
-fetch('/cgi-bin/cat-proxy',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+fetch('/cgi-bin/cat-proxy',{cache:'no-store',headers:{'X-Sysauth':((document.cookie.match(/sysauth(?:_https|_http)?=([^;]+)/)||[])[1]||'')}}).then(function(r){return r.json()}).then(function(d){
 var out=d.proxy_enabled&&d.singbox;
 document.getElementById('catface').textContent=out?'😺':'😴';
 document.getElementById('status').firstChild.textContent=
@@ -89,7 +89,7 @@ document.getElementById('nodes').innerHTML=html||'没有节点';
 }
 function test(){
 var el=document.getElementById('latency');el.textContent='测速中…';
-fetch('/cgi-bin/cat-proxy?action=test',{cache:'no-store'}).then(function(r){return r.json()})
+fetch('/cgi-bin/cat-proxy?action=test',{cache:'no-store',headers:{'X-Sysauth':((document.cookie.match(/sysauth(?:_https|_http)?=([^;]+)/)||[])[1]||'')}}).then(function(r){return r.json()})
 .then(function(d){el.textContent=d.latency_ms==null?'测不通':d.latency_ms+' ms'})
 .catch(function(){el.textContent='测速失败'});
 }

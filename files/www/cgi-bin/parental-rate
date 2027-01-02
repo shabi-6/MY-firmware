@@ -1,0 +1,162 @@
+#!/usr/bin/python3
+# parental-rate: per-device rate limit + immediate block (2027-01-02).
+# App v3.9 contract:
+#   ?action=list -> {ok,devices:[{mac,name,ip,guest,online,rate_kbps,blocked}]}
+#   ?action=set&mac=&rate_kbps=0|500|1000|2000|5000|10000 -> {ok,mac,rate_kbps}
+#   ?action=block&mac=&blocked=1|0 -> {ok,mac,blocked}
+# Truth: /etc/nftables.d/xgp-parent.nft (blocked+rate, survives reboot;
+# include in personal backup) + /etc/xgp-parent-rate.json (rate state).
+# Rate: nft limit in prerouting (upload, ether saddr) and postrouting
+# (download, ether daddr), same tier both ways, over-rate packets drop.
+# Note: software flow offload may bypass postrouting for established
+# flows; prerouting -300 still sees upload. Calibrate on device.
+import json, os, re, subprocess, sys
+from urllib.parse import parse_qs
+
+NFT = "/etc/nftables.d/xgp-parent.nft"
+STATE = "/etc/xgp-parent-rate.json"
+TIERS = {0, 500, 1000, 2000, 5000, 10000}
+MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
+
+def out(obj, status=None):
+    if status:
+        print("Status:", status)
+    print("Content-Type: application/json")
+    print("Cache-Control: no-store")
+    print()
+    print(json.dumps(obj, ensure_ascii=False))
+    sys.exit(0)
+
+# Auth via shared shell helper (sysauth cookie / X-Sysauth / ?auth=).
+if subprocess.call(["/bin/sh", "/usr/lib/my-firmware/cgi-auth.sh", "--check"]) != 0:
+    out({"ok": False, "error": "unauthorized"}, "401 Unauthorized")
+# Guest subnet never allowed even with a session (defence in depth).
+if os.environ.get("REMOTE_ADDR", "").startswith("192.168.2."):
+    out({"ok": False, "error": "forbidden"}, "403 Forbidden")
+
+def load_state():
+    try:
+        with open(STATE) as f:
+            d = json.load(f)
+        return {k.lower(): int(v) for k, v in d.items()
+                if MAC_RE.match(k.lower()) and int(v) in TIERS and int(v) > 0}
+    except Exception:
+        return {}
+
+def load_blocked():
+    try:
+        text = open(NFT).read()
+    except Exception:
+        return []
+    return sorted(set(m.lower() for m in re.findall(
+        r"ether\s+saddr\s+([0-9a-fA-F:]{17})\s+counter\s+drop", text)))
+
+def render(blocked, rates):
+    pre, post = [], []
+    for mac in sorted(blocked):
+        pre.append(f"    ether saddr {mac} counter drop")
+    for mac in sorted(rates):
+        kbps = rates[mac]
+        kbytes = max(1, kbps // 8)
+        pre.append(f"    ether saddr {mac} limit rate over {kbytes} kbytes/second drop")
+        post.append(f"    ether daddr {mac} limit rate over {kbytes} kbytes/second drop")
+    return ("# xgp-parent: managed by 西瓜皮管家, do not edit\n"
+            "# rate state: /etc/xgp-parent-rate.json (include in backup)\n"
+            "chain xgp_parent_pre {\n"
+            "    type filter hook prerouting priority -300; policy accept;\n"
+            + ("\n".join(pre) + "\n" if pre else "") + "}\n"
+            "chain xgp_parent_post {\n"
+            "    type filter hook postrouting priority -300; policy accept;\n"
+            + ("\n".join(post) + "\n" if post else "") + "}\n")
+
+def apply(blocked, rates):
+    tmp = NFT + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(render(blocked, rates))
+    os.replace(tmp, NFT)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(rates, f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, STATE)
+    r = subprocess.run(["/sbin/fw4", "reload"], capture_output=True, timeout=30)
+    if r.returncode != 0:
+        raise RuntimeError("fw4 reload failed")
+
+def devices():
+    devs = {}
+    # DHCP leases: expiry mac ip name clientid
+    for path in ("/tmp/dhcp.leases", "/var/dhcp.leases"):
+        try:
+            for line in open(path):
+                p = line.split()
+                if len(p) >= 4 and MAC_RE.match(p[1].lower()):
+                    mac = p[1].lower()
+                    devs[mac] = {"mac": mac, "name": "" if p[3] == "*" else p[3],
+                                 "ip": p[2], "guest": p[2].startswith("192.168.2."),
+                                 "online": False}
+        except Exception:
+            pass
+    # Neighbour table marks online + catches static-IP devices.
+    try:
+        txt = subprocess.run(["ip", "neigh"], capture_output=True, text=True,
+                             timeout=5).stdout
+        for line in txt.splitlines():
+            m = re.search(r"^(\d+\.\d+\.\d+\.\d+).*lladdr\s+([0-9a-f:]{17})", line)
+            if not m or "FAILED" in line or "INCOMPLETE" in line:
+                continue
+            ip, mac = m.group(1), m.group(2).lower()
+            d = devs.setdefault(mac, {"mac": mac, "name": "", "ip": ip,
+                                      "guest": ip.startswith("192.168.2."),
+                                      "online": False})
+            d["online"] = True
+            if not d["ip"]:
+                d["ip"] = ip
+            d["guest"] = d["guest"] or ip.startswith("192.168.2.")
+    except Exception:
+        pass
+    return devs
+
+q = parse_qs(os.environ.get("QUERY_STRING", ""))
+action = (q.get("action") or ["list"])[0]
+rates, blocked = load_state(), load_blocked()
+
+if action == "list":
+    devs = devices()
+    for mac in set(rates) | set(blocked):
+        devs.setdefault(mac, {"mac": mac, "name": "", "ip": "",
+                              "guest": False, "online": False})
+    lst = []
+    for d in devs.values():
+        d = dict(d)
+        d["rate_kbps"] = rates.get(d["mac"], 0)
+        d["blocked"] = d["mac"] in blocked
+        lst.append(d)
+    lst.sort(key=lambda d: (not d["online"], d["guest"], d["name"], d["mac"]))
+    out({"ok": True, "devices": lst})
+
+mac = (q.get("mac") or [""])[0].lower()
+if not MAC_RE.match(mac):
+    out({"ok": False, "msg": "MAC 地址无效"})
+
+try:
+    if action == "set":
+        kbps = int((q.get("rate_kbps") or ["-1"])[0])
+        if kbps not in TIERS:
+            out({"ok": False, "msg": "限速档位无效"})
+        if kbps == 0:
+            rates.pop(mac, None)
+        else:
+            rates[mac] = kbps
+        apply(blocked, rates)
+        out({"ok": True, "mac": mac, "rate_kbps": kbps})
+    if action == "block":
+        on = (q.get("blocked") or ["0"])[0] in ("1", "true")
+        blocked = sorted(set(blocked) | {mac}) if on else \
+            [m for m in blocked if m != mac]
+        apply(blocked, rates)
+        out({"ok": True, "mac": mac, "blocked": on})
+except Exception as e:
+    out({"ok": False, "msg": str(e)})
+
+out({"ok": False, "msg": "unknown action"})

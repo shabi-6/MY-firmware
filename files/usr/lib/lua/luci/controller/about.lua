@@ -27,5 +27,5 @@ function action_zz_github()
 end
 
 function action_app_download()
-    luci.http.redirect("https://github.com/shabi-6/MY-firmware/releases/tag/app-v3.3")
+    luci.http.redirect("https://github.com/shabi-6/MY-firmware/releases/tag/app-v3.9")
 end

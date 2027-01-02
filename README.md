@@ -178,3 +178,8 @@
 **勿刷版本不要下载刷机。**
 
 ---
+
+### 本版（2027-01-02 晚，配套 App v3.9）
+- 升级：家长控制每台设备限速滑杆（不限/500K/1M/2M/5M/10M，上下行一起限，访客设备逐台带「访客」标识），路由器 parental-rate 接口 + nft 限速，规则存 /etc/nftables.d/xgp-parent.nft 与 /etc/xgp-parent-rate.json（备份须带这两文件）。
+- 修复：主页风扇/猫接口鉴权误挡（sysauth_http + X-Sysauth）；App 下载入口改指 app-v3.9；访客换密只踢访客、主 WiFi 不断。
+- 已知问题：限速为超速丢包式，流量加速下准确度待实机校准；随机 MAC 可绕过按 MAC 限速。

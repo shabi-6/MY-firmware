@@ -17,7 +17,21 @@
 #              and emit 401 themselves when it exits non-zero.
 
 my_cgi_session_id() {
-	# Extract sysauth / sysauth_https from the Cookie header.
+	# X-Sysauth header (LuCI pages: cookie path=/cgi-bin/luci/ is not
+	# sent to /cgi-bin/*, so dashboard/cat XHR pass L.env.sessionid).
+	if [ -n "${HTTP_X_SYSAUTH:-}" ]; then
+		printf '%s' "$HTTP_X_SYSAUTH"
+		return 0
+	fi
+	# ?auth=<session> fallback for callers that cannot set headers.
+	case "${QUERY_STRING:-}" in
+		auth=*|*\&auth=*)
+			local q=${QUERY_STRING##*auth=}
+			q=${q%%&*}
+			[ -n "$q" ] && { printf '%s' "$q"; return 0; }
+			;;
+	esac
+	# Extract sysauth / sysauth_https / sysauth_http from Cookie header.
 	local cookie part name value
 	cookie="; ${HTTP_COOKIE:-}"
 	while [ -n "$cookie" ]; do
@@ -28,7 +42,7 @@ my_cgi_session_id() {
 		name=${part%%=*}
 		value=${part#*=}
 		case "$name" in
-			sysauth|sysauth_https)
+			sysauth|sysauth_https|sysauth_http)
 				printf '%s' "$value"
 				return 0
 				;;

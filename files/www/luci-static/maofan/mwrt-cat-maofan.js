@@ -152,7 +152,7 @@
 
 		function loadCard() {
 			renderCard('<div style="color:#5a6278;padding:6px 2px">猫咪正在打听消息…</div>');
-			fetch('/cgi-bin/cat-status', { cache: 'no-store' })
+			fetch('/cgi-bin/cat-status', { cache: 'no-store', headers: { 'X-Sysauth': (window.L && L.env && L.env.sessionid) || '' } })
 				.then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
 				.then(function (d) {
 					var proxy = d.proxy_enabled ? (d.singbox ? '出门中' : '已开启 · 核心未运行') : '午睡中（未开启）';
@@ -280,7 +280,7 @@
 		}
 
 		function guideLoad() {
-			fetch('/cgi-bin/cat-proxy', { cache: 'no-store' })
+			fetch('/cgi-bin/cat-proxy', { cache: 'no-store', headers: { 'X-Sysauth': (window.L && L.env && L.env.sessionid) || '' } })
 				.then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
 				.then(function (d) {
 					var out = d.proxy_enabled && d.singbox;
@@ -314,7 +314,7 @@
 
 		function guideTest() {
 			guideSet('mf-guide-latency', '测速中…');
-			fetch('/cgi-bin/cat-proxy?action=test', { cache: 'no-store' })
+			fetch('/cgi-bin/cat-proxy?action=test', { cache: 'no-store', headers: { 'X-Sysauth': (window.L && L.env && L.env.sessionid) || '' } })
 				.then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
 				.then(function (d) { guideSet('mf-guide-latency', d.latency_ms == null ? '测不通' : d.latency_ms + ' ms'); })
 				.catch(function () { guideSet('mf-guide-latency', '测速失败'); });
@@ -334,7 +334,7 @@
 				while (active < 6 && queue.length) {
 					(function (idx) {
 						active++;
-						fetch('/cgi-bin/cat-proxy?action=delay&idx=' + idx, { cache: 'no-store' })
+						fetch('/cgi-bin/cat-proxy?action=delay&idx=' + idx, { cache: 'no-store', headers: { 'X-Sysauth': (window.L && L.env && L.env.sessionid) || '' } })
 							.then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
 							.then(function (d) {
 								guideDelays[idx] = d.latency_ms == null ? '测不通' : d.latency_ms + ' ms';
